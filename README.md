@@ -9,6 +9,7 @@ The coding principles I hold across projects, enforced as ESLint rules and golan
 | Name what you read once | [`destructure-dot-access`](docs/rules/destructure-dot-access.md), [`destructure-jsx-dot-access`](docs/rules/destructure-jsx-dot-access.md) | |
 | A folder's name is a promise about its contents | [`folder-conventions`](docs/rules/folder-conventions.md) | |
 | A test sits beside what it tests | [`stranded-test`](docs/rules/stranded-test.md) | |
+| A public surface shares behavior, not data | [`index-exports-behavior`](docs/rules/index-exports-behavior.md) | |
 | A feature reaches itself relatively | [`relative-feature-imports`](docs/rules/relative-feature-imports.md) | |
 | Format through one helper | [`no-direct-intl-format`](docs/rules/no-direct-intl-format.md) | |
 | Compose components, not render props | [`no-render-prop`](docs/rules/no-render-prop.md) | |
@@ -34,7 +35,7 @@ export default [
 ];
 ```
 
-`recommended` enables every rule at `error` and needs typed linting for `feature-envy`. Subsets: `typed`, `react`, `react-native`, `tailwind`. `readabilityRules` needs `eslint-plugin-sonarjs`.
+`recommended` enables every rule at `error` and needs typed linting for `feature-envy` and `index-exports-behavior`. Subsets: `typed`, `react`, `react-native`, `tailwind`. `readabilityRules` needs `eslint-plugin-sonarjs`.
 
 ## golangci-lint
 

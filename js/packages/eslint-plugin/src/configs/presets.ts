@@ -9,6 +9,7 @@ export const recommended: Preset = Object.fromEntries(
 
 export const typed: Preset = {
   "tenets/feature-envy": "warn",
+  "tenets/index-exports-behavior": "error",
 };
 
 export const react: Preset = {

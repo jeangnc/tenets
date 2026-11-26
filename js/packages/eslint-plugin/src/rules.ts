@@ -2,6 +2,7 @@ import { destructureDotAccess } from "./rules/destructure-dot-access.ts";
 import { destructureJsxDotAccess } from "./rules/destructure-jsx-dot-access.ts";
 import { featureEnvy } from "./rules/feature-envy.ts";
 import { folderConventions } from "./rules/folder-conventions.ts";
+import { indexExportsBehavior } from "./rules/index-exports-behavior.ts";
 import { fileStutter } from "./rules/file-stutter.ts";
 import { noDirectIntlFormat } from "./rules/no-direct-intl-format.ts";
 import { noDuplicateClassString } from "./rules/no-duplicate-class-string.ts";
@@ -17,6 +18,7 @@ export const rules = {
   "destructure-jsx-dot-access": destructureJsxDotAccess,
   "feature-envy": featureEnvy,
   "folder-conventions": folderConventions,
+  "index-exports-behavior": indexExportsBehavior,
   "file-stutter": fileStutter,
   "no-direct-intl-format": noDirectIntlFormat,
   "no-duplicate-class-string": noDuplicateClassString,

@@ -1,12 +1,12 @@
 import path from "node:path";
 import {
-  ESLintUtils,
   type ParserServicesWithTypeInformation,
   type TSESLint,
   type TSESTree,
 } from "@typescript-eslint/utils";
 import ts from "typescript";
 import { createRule } from "../create-rule.ts";
+import { typedServicesOf } from "../typed-services.ts";
 
 type Options = [{ featureRoots?: string[] }];
 
@@ -151,7 +151,7 @@ function homeOf(locateFeature: FeatureLocator, sourcePath: string) {
 }
 
 function analysisOf(context: Context, locateFeature: FeatureLocator, home: string): Analysis {
-  const services = typedServicesOf(context);
+  const services = typedServicesOf(context, "feature-envy");
 
   return {
     program: services.program,
@@ -161,15 +161,6 @@ function analysisOf(context: Context, locateFeature: FeatureLocator, home: strin
     locateFeature,
     home,
   };
-}
-
-function typedServicesOf(context: Context): ParserServicesWithTypeInformation {
-  const services = ESLintUtils.getParserServices(context, true);
-  if (services.program) return services;
-
-  throw new Error(
-    `feature-envy needs type information to lint ${context.filename}; set languageOptions.parserOptions.projectService (or project) for this file.`,
-  );
 }
 
 function enviedOwner(
