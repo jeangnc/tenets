@@ -33,4 +33,4 @@ languageOptions: {
 }
 ```
 
-Without it the rule throws `index-exports-behavior needs type information to lint <file>`.
+Without it the rule throws `tenets/index-exports-behavior needs type information to lint <file>`.

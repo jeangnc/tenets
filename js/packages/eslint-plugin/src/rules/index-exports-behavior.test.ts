@@ -51,6 +51,11 @@ typedRuleTester.run("index-exports-behavior", indexExportsBehavior, {
       name: "an exported namespace of functions",
       code: "export namespace math { export function double(n: number) { return n * 2; } }",
     },
+    { name: "an object with a member typed any", code: 'export { looseMember } from "./context";' },
+    {
+      name: "a bare export star inside an ambient module",
+      code: 'declare module "virtual" { export * from "./total"; }\nexport {};',
+    },
     { name: "a value typed any", code: 'export { loose } from "./context";' },
     {
       name: "a value from an unresolved module",

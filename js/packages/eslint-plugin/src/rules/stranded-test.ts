@@ -27,7 +27,7 @@ export const strandedTest = createRule<[], "stranded">({
     if (!isTest(basename)) return {};
 
     const directory = path.dirname(filename);
-    if (directory.split(path.sep).includes(testBucket)) return {};
+    if (directory.split(/[\\/]/).includes(testBucket)) return {};
 
     const subject = subjectOf(basename);
     if (entriesOf(directory).some((entry) => isSubject(entry, subject))) return {};

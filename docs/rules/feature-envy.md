@@ -32,7 +32,7 @@ languageOptions: {
 }
 ```
 
-Without it the rule throws `feature-envy needs type information to lint <file>`.
+Without it the rule throws `tenets/feature-envy needs type information to lint <file>`.
 
 ## Options
 

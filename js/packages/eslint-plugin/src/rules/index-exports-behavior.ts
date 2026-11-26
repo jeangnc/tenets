@@ -50,7 +50,7 @@ export const indexExportsBehavior = createRule<[], MessageId>({
 
     return {
       ExportAllDeclaration(node) {
-        if (node.exportKind === "type") return;
+        if (node.exportKind === "type" || node.parent.type !== AST_NODE_TYPES.Program) return;
         if (node.exported === null) {
           context.report({ node, messageId: "bareExportAll" });
 
@@ -80,6 +80,10 @@ function inspectExport(inspection: Inspection, exported: ExportedName) {
   if (symbol !== undefined) inspectSymbol(inspection, exported, nameOf(exported), symbol);
 }
 
+function nameOf(exported: ExportedName) {
+  return exported.type === AST_NODE_TYPES.Identifier ? exported.name : exported.value;
+}
+
 function inspectSymbol(
   { context, checker }: Inspection,
   node: TSESTree.Node,
@@ -90,7 +94,7 @@ function inspectSymbol(
   if (value === undefined) return;
 
   const type = checker.getTypeOfSymbol(value);
-  if (isTypesOnlyModule(value, type) || isUntyped(type)) return;
+  if (isTypesOnlyModule(value, type)) return;
   if (isBehavior(checker, type, memberDepth)) return;
 
   context.report({ node, messageId: "data", data: { name } });
@@ -106,21 +110,8 @@ function isTypesOnlyModule(symbol: ts.Symbol, type: ts.Type) {
   return Boolean(symbol.flags & ts.SymbolFlags.Module) && type.getProperties().length === 0;
 }
 
-function isUntyped(type: ts.Type) {
-  return Boolean(type.flags & ts.TypeFlags.Any);
-}
-
-function nameOf(exported: ExportedName) {
-  return exported.type === AST_NODE_TYPES.Identifier ? exported.name : exported.value;
-}
-
-function defaultExportOf({ checker, tsNodeOf }: Inspection, module: TSESTree.Node) {
-  const symbol = checker.getSymbolAtLocation(tsNodeOf(module));
-
-  return symbol && checker.getExportsOfModule(symbol).find(({ name }) => name === "default");
-}
-
 function isBehavior(checker: ts.TypeChecker, type: ts.Type, depth: number): boolean {
+  if (isUntyped(type)) return true;
   if (type.isUnion()) return type.types.every((member) => isBehavior(checker, member, depth));
   if (isContext(type)) return false;
   if (type.getCallSignatures().length > 0 || type.getConstructSignatures().length > 0) return true;
@@ -132,6 +123,10 @@ function isBehavior(checker: ts.TypeChecker, type: ts.Type, depth: number): bool
     members.length > 0 &&
     members.every((member) => isBehavior(checker, checker.getTypeOfSymbol(member), depth - 1))
   );
+}
+
+function isUntyped(type: ts.Type) {
+  return Boolean(type.flags & ts.TypeFlags.Any);
 }
 
 function isContext(type: ts.Type) {
@@ -182,4 +177,10 @@ function boundIdentifiers(pattern: TSESTree.Node | null): TSESTree.Identifier[] 
     default:
       return [];
   }
+}
+
+function defaultExportOf({ checker, tsNodeOf }: Inspection, module: TSESTree.Node) {
+  const symbol = checker.getSymbolAtLocation(tsNodeOf(module));
+
+  return symbol && checker.getExportsOfModule(symbol).find(({ name }) => name === "default");
 }
