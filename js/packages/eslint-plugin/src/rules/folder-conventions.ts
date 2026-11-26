@@ -1,7 +1,7 @@
 import { createRule } from "../create-rule.ts";
+import { isTestSupport } from "../test-file.ts";
 
 const PATH_SEPARATOR = /[\\/]/;
-const TEST_FILE = /\.(?:test|spec|testkit)\.[jt]sx?$/;
 const VIRTUAL_FILENAMES = new Set(["", "<input>", "<text>"]);
 const FALLBACK_MESSAGE = "Basename `{{basename}}` violates folder convention.";
 
@@ -59,7 +59,7 @@ export const folderConventions = createRule<Options, "violation">({
     if (VIRTUAL_FILENAMES.has(filename)) return {};
     const segments = filename.split(PATH_SEPARATOR);
     const basename = segments.at(-1) ?? filename;
-    if (TEST_FILE.test(basename)) return {};
+    if (isTestSupport(basename)) return {};
     const violated = violatedConvention(conventions, segments, basename);
     if (violated === undefined) return {};
 

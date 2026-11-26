@@ -24,7 +24,7 @@ feature/
   hooks/useFooBaz.ts        ✗ → feature/foo/hooks/useBaz.ts
 ```
 
-Word boundaries are an uppercase letter, `_`, or the character after `_`, so `foo_bar.ts` and `foobar.ts` never cluster, and neither do `Foo.tsx` and `Foos.tsx`. The hook marker `use` before an uppercase letter is not a token: `useFoo.ts` and `useBar.ts` never cluster, `useFooBar.ts` and `useFooBaz.ts` cluster on `Foo`, and `useBarFoo.ts` and `useFoo.ts` cluster on the suffix `Foo`. A prefix cluster is skipped when a sibling directory already has the prefix's name. `index.*`, `*.test.*`, `*.spec.*`, `*.gen.*`, `*.generated.*`, and `.d.ts` files neither report nor count as siblings. Only `.ts`, `.tsx`, `.js`, and `.jsx` files take part.
+Word boundaries are an uppercase letter, `_`, or the character after `_`, so `foo_bar.ts` and `foobar.ts` never cluster, and neither do `Foo.tsx` and `Foos.tsx`. The hook marker `use` before an uppercase letter is not a token: `useFoo.ts` and `useBar.ts` never cluster, `useFooBar.ts` and `useFooBaz.ts` cluster on `Foo`, and `useBarFoo.ts` and `useFoo.ts` cluster on the suffix `Foo`. A prefix cluster is skipped when a sibling directory already has the prefix's name. `index.*`, `*.test.*`, `*.spec.*`, `*.testkit.*`, `*.gen.*`, `*.generated.*`, and `.d.ts` files neither report nor count as siblings. Only `.ts`, `.tsx`, `.js`, and `.jsx` files take part.
 
 ## Options
 
