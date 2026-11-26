@@ -151,7 +151,7 @@ function homeOf(locateFeature: FeatureLocator, sourcePath: string) {
 }
 
 function analysisOf(context: Context, locateFeature: FeatureLocator, home: string): Analysis {
-  const services = typedServicesOf(context, "feature-envy");
+  const services = typedServicesOf(context);
 
   return {
     program: services.program,

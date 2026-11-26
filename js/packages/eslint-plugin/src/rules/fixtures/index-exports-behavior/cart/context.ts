@@ -14,3 +14,4 @@ export const mixed = { money: (cents: number) => `${cents}`, currency: "USD" };
 
 export const maybeTotal =
   Math.random() > 0.5 ? (cents: number) => cents : (cents: number) => -cents;
+export declare const loose: any;

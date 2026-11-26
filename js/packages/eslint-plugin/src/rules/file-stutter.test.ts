@@ -24,6 +24,7 @@ ruleTester.run("file-stutter", fileStutter, {
     { code, filename: fixture("generated-suffix/fooWire.ts") },
     { code, filename: fixture("testkit-siblings/fooWire.testkit.ts") },
     { code, filename: fixture("testkit-siblings/barWire.testkit.ts") },
+    { code, filename: fixture("test-helper-siblings/fooWire.test.helpers.ts") },
     { code, filename: fixture("pascal-prefix/FooBar.tsx"), options: [{ minTokenLength: 4 }] },
     { code, filename: fixture("pascal-prefix/FooBar.tsx"), options: [{ minClusterSize: 3 }] },
     { code, filename: fixture("camel-suffix/fooWire.ts"), options: [{ directions: ["prefix"] }] },

@@ -2,7 +2,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { createRule } from "../create-rule.ts";
 import { groupingFolders } from "../grouping-folders.ts";
-import { isTestSupport } from "../test-file.ts";
 
 type Direction = "prefix" | "suffix";
 
@@ -26,7 +25,7 @@ type Advice =
 
 const scriptExtension = /\.(?:tsx?|jsx?)$/;
 const componentExtension = /\.[jt]sx$/;
-const generatedFile = /\.(?:gen|generated)\.|\.d\.tsx?$/;
+const nonModuleFile = /\.(?:test|spec|testkit|gen|generated)\.|\.d\.tsx?$/;
 const allDirections: Direction[] = ["prefix", "suffix"];
 const hookMarker = /^use(?=[A-Z])/;
 const clusterText = "Files [{{members}}] repeat {{direction}} '{{token}}'";
@@ -74,8 +73,7 @@ export const fileStutter = createRule<Options, Advice["messageId"]>({
     const isModule = (name: string) =>
       scriptExtension.test(name) &&
       stem(name) !== "index" &&
-      !generatedFile.test(name) &&
-      !isTestSupport(name) &&
+      !nonModuleFile.test(name) &&
       !ignored.some((pattern) => pattern.test(name));
 
     const basename = path.basename(filename);

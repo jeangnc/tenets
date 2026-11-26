@@ -32,6 +32,22 @@ typedRuleTester.run("index-exports-behavior", indexExportsBehavior, {
       name: "a default function",
       code: "export default function double(n: number) { return n * 2; }",
     },
+    { name: "a default class", code: "export default class Basket {}" },
+    { name: "an anonymous default class", code: "export default class {}" },
+    { name: "a default interface", code: "export default interface Basket { size: number }" },
+    {
+      name: "a default identifier that names a class",
+      code: "class Basket {}\nexport default Basket;",
+    },
+    {
+      name: "a function re-exported as default",
+      code: 'export { total as default } from "./total";',
+    },
+    { name: "a value typed any", code: 'export { loose } from "./context";' },
+    {
+      name: "a value from an unresolved module",
+      code: 'export { thing } from "missing-package";',
+    },
     {
       name: "data exported by a file that is not an index",
       code: "export const LIMIT = 10;",
@@ -87,6 +103,16 @@ typedRuleTester.run("index-exports-behavior", indexExportsBehavior, {
     },
     { name: "a default object", code: "export default { limit: 10 };", errors: data("default") },
     {
+      name: "a default identifier that names a constant",
+      code: "const LIMIT = 10;\nexport default LIMIT;",
+      errors: data("default"),
+    },
+    {
+      name: "a constant re-exported as default",
+      code: 'export { LIMIT as default } from "./status";',
+      errors: data("default"),
+    },
+    {
       name: "a bare export star",
       code: 'export * from "./total";',
       errors: [{ messageId: "bareExportAll" as const }],
@@ -109,6 +135,21 @@ describe("index-exports-behavior without type information", () => {
 
   it("throws an error naming the missing parser option on an index", () => {
     expect(() => lint(index)).toThrow(/index-exports-behavior needs type information/);
+  });
+
+  it("throws the same error on an index parsed without the TypeScript parser", () => {
+    const lintJavaScript = () =>
+      new TSESLint.Linter().verify(
+        "export const LIMIT = 10;",
+        {
+          files: ["**/*.js"],
+          plugins: { tenets: { rules: { "index-exports-behavior": indexExportsBehavior } } },
+          rules: { "tenets/index-exports-behavior": "error" },
+        },
+        { filename: inCart("index.js") },
+      );
+
+    expect(lintJavaScript).toThrow(/index-exports-behavior needs type information/);
   });
 
   it("reports nothing on a file that is not an index", () => {

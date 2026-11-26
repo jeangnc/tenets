@@ -41,7 +41,7 @@ export const indexExportsBehavior = createRule<[], MessageId>({
   create(context) {
     if (!indexFile.test(path.basename(context.filename))) return {};
 
-    const services = typedServicesOf(context, "index-exports-behavior");
+    const services = typedServicesOf(context);
     const inspection: Inspection = {
       context,
       checker: services.program.getTypeChecker(),
@@ -68,29 +68,35 @@ export const indexExportsBehavior = createRule<[], MessageId>({
         declaredIdentifiers(node.declaration).forEach((id) => inspectExport(inspection, id));
       },
       ExportDefaultDeclaration(node) {
-        const type = inspection.checker.getTypeAtLocation(inspection.tsNodeOf(node.declaration));
-
-        reportData(inspection, node, "default", type);
+        const symbol = defaultExportOf(inspection, node.parent);
+        if (symbol !== undefined) inspectSymbol(inspection, node, "default", symbol);
       },
     };
   },
 });
 
 function inspectExport(inspection: Inspection, exported: ExportedName) {
-  const { checker } = inspection;
-  const symbol = valueSymbol(checker, inspection.tsNodeOf(exported));
-  if (symbol === undefined) return;
-
-  const type = checker.getTypeOfSymbol(symbol);
-  if (isTypesOnlyModule(symbol, type)) return;
-
-  reportData(inspection, exported, nameOf(exported), type);
+  const symbol = inspection.checker.getSymbolAtLocation(inspection.tsNodeOf(exported));
+  if (symbol !== undefined) inspectSymbol(inspection, exported, nameOf(exported), symbol);
 }
 
-function valueSymbol(checker: ts.TypeChecker, node: ts.Node): ts.Symbol | undefined {
-  const symbol = checker.getSymbolAtLocation(node);
-  if (symbol === undefined) return undefined;
+function inspectSymbol(
+  { context, checker }: Inspection,
+  node: TSESTree.Node,
+  name: string,
+  symbol: ts.Symbol,
+) {
+  const value = valueOf(checker, symbol);
+  if (value === undefined) return;
 
+  const type = checker.getTypeOfSymbol(value);
+  if (isTypesOnlyModule(value, type) || isUntyped(type)) return;
+  if (isBehavior(checker, type, memberDepth)) return;
+
+  context.report({ node, messageId: "data", data: { name } });
+}
+
+function valueOf(checker: ts.TypeChecker, symbol: ts.Symbol): ts.Symbol | undefined {
   const target = symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
 
   return target.flags & ts.SymbolFlags.Value ? target : undefined;
@@ -100,19 +106,18 @@ function isTypesOnlyModule(symbol: ts.Symbol, type: ts.Type) {
   return Boolean(symbol.flags & ts.SymbolFlags.Module) && type.getProperties().length === 0;
 }
 
+function isUntyped(type: ts.Type) {
+  return Boolean(type.flags & ts.TypeFlags.Any);
+}
+
 function nameOf(exported: ExportedName) {
   return exported.type === AST_NODE_TYPES.Identifier ? exported.name : exported.value;
 }
 
-function reportData(
-  { context, checker }: Inspection,
-  node: TSESTree.Node,
-  name: string,
-  type: ts.Type,
-) {
-  if (isBehavior(checker, type, memberDepth)) return;
+function defaultExportOf({ checker, tsNodeOf }: Inspection, module: TSESTree.Node) {
+  const symbol = checker.getSymbolAtLocation(tsNodeOf(module));
 
-  context.report({ node, messageId: "data", data: { name } });
+  return symbol && checker.getExportsOfModule(symbol).find(({ name }) => name === "default");
 }
 
 function isBehavior(checker: ts.TypeChecker, type: ts.Type, depth: number): boolean {
