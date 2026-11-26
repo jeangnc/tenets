@@ -2,8 +2,7 @@ import path from "node:path";
 import { ruleTester } from "../rule-tester.ts";
 import { fileStutter } from "./file-stutter.ts";
 
-const fixture = (file: string) =>
-  path.join(import.meta.dirname, "fixtures", "file-stutter", file);
+const fixture = (file: string) => path.join(import.meta.dirname, "fixtures", "file-stutter", file);
 const code = "export {};";
 
 ruleTester.run("file-stutter", fileStutter, {
@@ -25,6 +24,7 @@ ruleTester.run("file-stutter", fileStutter, {
     { code, filename: fixture("testkit-siblings/fooWire.testkit.ts") },
     { code, filename: fixture("testkit-siblings/barWire.testkit.ts") },
     { code, filename: fixture("test-helper-siblings/fooWire.test.helpers.ts") },
+    { code, filename: fixture("platform-test-siblings/fooBar.tsx") },
     { code, filename: fixture("pascal-prefix/FooBar.tsx"), options: [{ minTokenLength: 4 }] },
     { code, filename: fixture("pascal-prefix/FooBar.tsx"), options: [{ minClusterSize: 3 }] },
     { code, filename: fixture("camel-suffix/fooWire.ts"), options: [{ directions: ["prefix"] }] },

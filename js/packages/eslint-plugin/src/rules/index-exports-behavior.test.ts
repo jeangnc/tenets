@@ -43,6 +43,14 @@ typedRuleTester.run("index-exports-behavior", indexExportsBehavior, {
       name: "a function re-exported as default",
       code: 'export { total as default } from "./total";',
     },
+    {
+      name: "data inside a namespace that is not exported",
+      code: "namespace Internal { export const LIMIT = 10; }\nexport function limit() { return Internal.LIMIT; }",
+    },
+    {
+      name: "an exported namespace of functions",
+      code: "export namespace math { export function double(n: number) { return n * 2; } }",
+    },
     { name: "a value typed any", code: 'export { loose } from "./context";' },
     {
       name: "a value from an unresolved module",
@@ -100,6 +108,11 @@ typedRuleTester.run("index-exports-behavior", indexExportsBehavior, {
       name: "a context",
       code: 'export { CartContext } from "./context";',
       errors: data("CartContext"),
+    },
+    {
+      name: "an exported namespace that holds data",
+      code: "export namespace settings { export const LIMIT = 10; }",
+      errors: data("settings"),
     },
     { name: "a default object", code: "export default { limit: 10 };", errors: data("default") },
     {

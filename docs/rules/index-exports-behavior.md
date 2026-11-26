@@ -15,9 +15,9 @@ export { CartContext } from "./context";          // ✗ a context; export its p
 export * from "./total";                          // ✗ hides what crosses the boundary
 ```
 
-Behavior is anything callable or constructible: functions, hooks, components, classes. An object or namespace counts when every member is behavior, up to three levels deep. Everything else with a runtime value is data. A React context (a value with `Provider` and `Consumer`) is data.
+Behavior is anything callable or constructible: functions, hooks, components, classes. An object literal or namespace counts when every member is behavior, up to three levels deep. Everything else with a runtime value is data, including an object typed by an interface. A value typed `any` is not judged. A React context (a value with `Provider` and `Consumer`) is data.
 
-Only files named `index` are checked. An index whose surface is its data, such as a design-token package, opts out:
+Only files named `index` are checked, and only their top-level ES exports: `export =` and `module.exports` are not. An index whose surface is its data, such as a design-token package, opts out:
 
 ```js
 { files: ["lib/theme/index.ts"], rules: { "tenets/index-exports-behavior": "off" } }

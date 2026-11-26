@@ -1,5 +1,5 @@
-const test = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
-const testkit = /\.testkit\.[cm]?[jt]sx?$/;
+const test = /\.(?:test|spec)\./;
+const testkit = /\.testkit\./;
 
 export function isTest(basename: string): boolean {
   return test.test(basename);

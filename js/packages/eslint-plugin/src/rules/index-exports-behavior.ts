@@ -60,7 +60,7 @@ export const indexExportsBehavior = createRule<[], MessageId>({
         inspectExport(inspection, node.exported);
       },
       ExportNamedDeclaration(node) {
-        if (node.exportKind === "type") return;
+        if (node.exportKind === "type" || node.parent.type !== AST_NODE_TYPES.Program) return;
 
         node.specifiers
           .filter((specifier) => specifier.exportKind !== "type")
@@ -155,6 +155,9 @@ function declaredIdentifiers(
     declaration.type === AST_NODE_TYPES.TSEnumDeclaration
   ) {
     return declaration.id === null ? [] : [declaration.id];
+  }
+  if (declaration.type === AST_NODE_TYPES.TSModuleDeclaration) {
+    return declaration.id.type === AST_NODE_TYPES.Identifier ? [declaration.id] : [];
   }
 
   return [];
