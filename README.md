@@ -8,6 +8,7 @@ The coding principles I hold across projects, enforced as ESLint rules and golan
 | A repeated word is a leaked namespace | [`file-stutter`](docs/rules/file-stutter.md) | [`filestutter`](docs/rules/file-stutter.md), [`namestutter`](docs/rules/name-stutter.md), [`namelen`](docs/rules/name-length.md) |
 | Name what you read once | [`destructure-dot-access`](docs/rules/destructure-dot-access.md), [`destructure-jsx-dot-access`](docs/rules/destructure-jsx-dot-access.md) | |
 | A folder's name is a promise about its contents | [`folder-conventions`](docs/rules/folder-conventions.md) | |
+| A test sits beside what it tests | [`stranded-test`](docs/rules/stranded-test.md) | |
 | A feature reaches itself relatively | [`relative-feature-imports`](docs/rules/relative-feature-imports.md) | |
 | Format through one helper | [`no-direct-intl-format`](docs/rules/no-direct-intl-format.md) | |
 | Compose components, not render props | [`no-render-prop`](docs/rules/no-render-prop.md) | |

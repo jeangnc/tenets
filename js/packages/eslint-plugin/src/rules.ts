@@ -10,6 +10,7 @@ import { noImportantTailwind } from "./rules/no-important-tailwind.ts";
 import { noRenderProp } from "./rules/no-render-prop.ts";
 import { noTailwindSpaceBetween } from "./rules/no-tailwind-space-between.ts";
 import { relativeFeatureImports } from "./rules/relative-feature-imports.ts";
+import { strandedTest } from "./rules/stranded-test.ts";
 
 export const rules = {
   "destructure-dot-access": destructureDotAccess,
@@ -24,6 +25,7 @@ export const rules = {
   "no-render-prop": noRenderProp,
   "no-tailwind-space-between": noTailwindSpaceBetween,
   "relative-feature-imports": relativeFeatureImports,
+  "stranded-test": strandedTest,
 };
 
 export type RuleName = keyof typeof rules;
