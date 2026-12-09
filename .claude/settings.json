@@ -1,15 +1,13 @@
 {
   "permissions": {
     "allow": [],
-    "deny": [
-    ],
+    "deny": [],
     "ask": []
   },
-
-  "hooks": {
-  },
-
+  "hooks": {},
   "enabledPlugins": {
-    "dev@jeangnc-marketplace": true
+    "ship@jeangnc-marketplace": true,
+    "go@jeangnc-marketplace": true,
+    "typescript@jeangnc-marketplace": true
   }
 }
