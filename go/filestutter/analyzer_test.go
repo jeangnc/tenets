@@ -21,6 +21,29 @@ func TestAnalyzer_ReportsRepeatedSuffix(t *testing.T) {
 	}
 }
 
+func TestAnalyzer_SkipsFilesBoundToAReceiverDeclaredOutsideTheCluster(t *testing.T) {
+	diagnostics := analyzeNames(t, map[string]string{
+		"foo_wire.go": "package sample\nfunc (Outside) Foo() {}\n",
+		"bar_wire.go": "package sample\nfunc Bar() {}\n",
+		"outside.go":  "package sample\ntype Outside struct{}\n",
+	})
+	if len(diagnostics) != 0 {
+		t.Fatalf("expected no findings, got %#v", diagnostics)
+	}
+}
+
+func TestAnalyzer_ReportsFilesWhoseReceiverIsDeclaredInADroppedClusterFile(t *testing.T) {
+	diagnostics := analyzeNames(t, map[string]string{
+		"foo_wire.go": "package sample\ntype Wire struct{}\nfunc (Outside) Foo() {}\n",
+		"bar_wire.go": "package sample\nfunc (*Wire) Bar() {}\n",
+		"baz_wire.go": "package sample\nfunc Baz() {}\n",
+		"outside.go":  "package sample\ntype Outside struct{}\n",
+	})
+	if len(diagnostics) != 1 || diagnostics[0].Message != "files [bar_wire.go, baz_wire.go] repeat suffix \"wire\"; consider a wire directory" {
+		t.Fatalf("expected one wire suffix finding on the two remaining files, got %#v", diagnostics)
+	}
+}
+
 func TestFindClusters_RepeatedPrefixReportsDirectory(t *testing.T) {
 	dir := t.TempDir()
 	for _, name := range []string{"foo_bar.go", "foo_baz.go"} {

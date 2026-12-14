@@ -61,7 +61,7 @@ Sibling identifiers in a package get the same check from [`name-stutter`](name-s
 
 ## Go: `filestutter`
 
-A golangci-lint module plugin. It flags sibling `.go` files in one package that share a leading or trailing `_`-separated word, such as `entry_list.go` and `entry_row.go`. Tests and generated files are skipped. It takes no settings; silence a deliberate cluster with an `exclusions.rules` entry naming `filestutter`.
+A golangci-lint module plugin. It flags sibling `.go` files in one package that share a leading or trailing `_`-separated word, such as `entry_list.go` and `entry_row.go`. Tests and generated files are skipped. A file that declares a method on a type declared outside the cluster is bound to that type and leaves the cluster; the cluster is reported only while two or more files remain. A type declared in any file of the original cluster counts as inside it, even when that file leaves. It takes no settings; silence a deliberate cluster with an `exclusions.rules` entry naming `filestutter`.
 
 ```yaml
 # .golangci.yml

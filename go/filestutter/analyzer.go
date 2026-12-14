@@ -18,6 +18,8 @@ func init() {
 	register.Plugin("filestutter", New)
 }
 
+const minimumClusterSize = 2
+
 type finding struct {
 	direction string
 	token     string
@@ -64,6 +66,10 @@ func (p *plugin) run(pass *analysis.Pass) (any, error) {
 			return nil, err
 		}
 		for _, item := range findings {
+			item.files = unbound(dir, item.files, loaded)
+			if len(item.files) < minimumClusterSize {
+				continue
+			}
 			for _, name := range item.files {
 				file := loaded[filepath.Join(dir, name)]
 				if file == nil {

@@ -72,7 +72,7 @@ func Siblings(pass *analysis.Pass) [][]Name {
 		for _, declaration := range file.Decls {
 			switch declaration := declaration.(type) {
 			case *ast.FuncDecl:
-				receiver := receiverName(declaration)
+				receiver := ReceiverName(declaration)
 				if receiver == "" {
 					packageLevel = appendNamed(packageLevel, named(pass, declaration.Name, Func))
 					continue
@@ -93,19 +93,7 @@ func Siblings(pass *analysis.Pass) [][]Name {
 	return groups
 }
 
-func authored(pass *analysis.Pass) []*ast.File {
-	files := make([]*ast.File, 0, len(pass.Files))
-	for _, file := range pass.Files {
-		path := pass.Fset.Position(file.Pos()).Filename
-		if strings.HasSuffix(path, "_test.go") || ast.IsGenerated(file) {
-			continue
-		}
-		files = append(files, file)
-	}
-	return files
-}
-
-func receiverName(function *ast.FuncDecl) string {
+func ReceiverName(function *ast.FuncDecl) string {
 	if function.Recv == nil || len(function.Recv.List) == 0 {
 		return ""
 	}
@@ -124,6 +112,18 @@ func receiverName(function *ast.FuncDecl) string {
 			return ""
 		}
 	}
+}
+
+func authored(pass *analysis.Pass) []*ast.File {
+	files := make([]*ast.File, 0, len(pass.Files))
+	for _, file := range pass.Files {
+		path := pass.Fset.Position(file.Pos()).Filename
+		if strings.HasSuffix(path, "_test.go") || ast.IsGenerated(file) {
+			continue
+		}
+		files = append(files, file)
+	}
+	return files
 }
 
 func specNames(pass *analysis.Pass, declaration *ast.GenDecl) []Name {
