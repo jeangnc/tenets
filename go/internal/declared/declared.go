@@ -34,6 +34,14 @@ func (n Name) Returned() *types.Named {
 	return element(function.Signature().Results().At(0).Type())
 }
 
+func (n Name) Receiver() types.Type {
+	function, ok := n.Object.(*types.Func)
+	if !ok || function.Signature().Recv() == nil {
+		return nil
+	}
+	return pointerTo(function.Signature().Recv().Type())
+}
+
 func Siblings(pass *analysis.Pass) [][]Name {
 	packageLevel := []Name{}
 	methods := map[string][]Name{}
@@ -129,6 +137,13 @@ func isEnumerated(pass *analysis.Pass, kind Kind, object types.Object) bool {
 		return false
 	}
 	return kind == Const || named.Obj().Pkg() == pass.Pkg
+}
+
+func pointerTo(t types.Type) types.Type {
+	if pointer, ok := types.Unalias(t).(*types.Pointer); ok {
+		return pointer
+	}
+	return types.NewPointer(t)
 }
 
 func element(t types.Type) *types.Named {

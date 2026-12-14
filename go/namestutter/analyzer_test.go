@@ -54,6 +54,10 @@ func TestAnalyzer_Run_SkipsSentinelErrorsOfAnyErrorType(t *testing.T) {
 	analysistest.Run(t, analysistest.TestData(), analyzer(t, nil), "sentinel")
 }
 
+func TestAnalyzer_Run_SkipsMethodsAnImportedInterfaceMandates(t *testing.T) {
+	analysistest.Run(t, analysistest.TestData(), analyzer(t, nil), "mandated")
+}
+
 func TestAnalyzer_Run_SkipsIgnoredClusters(t *testing.T) {
 	settings := map[string]any{"ignore": []any{"Lock", "byMonth"}}
 	analysistest.Run(t, analysistest.TestData(), analyzer(t, settings), "ignored")
