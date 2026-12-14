@@ -30,6 +30,15 @@ func (n Name) Returned() *types.Named {
 	return element(n.firstResult())
 }
 
+func (n Name) Listed() bool {
+	slice, ok := types.Unalias(dereferenced(n.firstResult())).(*types.Slice)
+	if !ok {
+		return false
+	}
+	_, named := types.Unalias(dereferenced(slice.Elem())).(*types.Named)
+	return named
+}
+
 func (n Name) Constructed() *types.Named {
 	named, _ := types.Unalias(dereferenced(n.firstResult())).(*types.Named)
 	return named

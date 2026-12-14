@@ -2,10 +2,8 @@ package namestutter
 
 import (
 	"slices"
-	"strings"
 
 	"github.com/jeangnc/tenets/go/internal/declared"
-	"github.com/jeangnc/tenets/go/internal/split"
 )
 
 func merged(names []declared.Name) []declared.Name {
@@ -34,11 +32,7 @@ func parameterizes(name declared.Name, names []declared.Name) bool {
 }
 
 func words(name declared.Name) []string {
-	parts := split.Words(name.Ident.Name)
-	for i, part := range parts {
-		parts[i] = strings.ToLower(part)
-	}
-	return parts
+	return lowerWords(name.Ident.Name)
 }
 
 func containsRun(whole, run []string) bool {

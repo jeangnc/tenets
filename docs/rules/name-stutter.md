@@ -28,6 +28,7 @@ These never cluster:
 
 - **Enumerated values.** A constant of a named type, or a variable whose type this package declares, is already namespaced by its type. `StatusOpen`, `StatusPaid`, and `StatusClosed` pass.
 - **Sentinel errors.** A package-level variable whose type implements `error` is a value to compare with `errors.Is`, enumerated by its own message. `ErrSplitEmpty`, `ErrSplitOverflow`, and `ErrSplitUnbalanced` pass, whatever error type they hold.
+- **Functions named for their result.** A function or method whose name is, word for word, the name of the type its first result unwraps to, declared in another package, is a lookup of that type, not a member of a namespace. `cardBill` returning `api.CardBill` and `entryParts` returning `entry.Parts` (the type's package name, then the type name) pass. When the result is a slice, the last word may be the regular plural: `entryClaims` returning `[]api.EntryClaim`, `accountStatuses`, `counterpartyEntries`. A map or a lone value takes no plural. A name that only contains the type's name, a result type from the same package, and a parameter type exempt nothing.
 - **Interface-mandated methods.** A method is skipped when its receiver implements an interface that declares it and that interface lives in a package the receiver's package imports. The name is not the author's to choose, as with a generated server interface.
 
 ## Go: `namestutter`
