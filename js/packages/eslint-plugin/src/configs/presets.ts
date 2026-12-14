@@ -11,6 +11,7 @@ export const typed: Preset = {
   "tenets/destructure-dot-access": "error",
   "tenets/destructure-jsx-dot-access": "error",
   "tenets/feature-envy": "warn",
+  "tenets/file-stutter": "error",
   "tenets/index-exports-behavior": "error",
 };
 

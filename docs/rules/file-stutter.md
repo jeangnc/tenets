@@ -24,7 +24,25 @@ feature/
   hooks/useFooBaz.ts        ✗ → feature/foo/hooks/useBaz.ts
 ```
 
+A file named for what it exports leaves its cluster, judged per cluster through the TypeScript program (a sibling on disk but outside the program counts as not named for an export):
+
+- *Suffix:* a file that exports a binding named exactly its stem leaves before the size threshold is applied. The last word of `DateCell`, `SaveButton`, `useSuspenseQuery` or `createEntry` says what the thing is, and it must stay in the name used at the call site. `SaveButton.tsx`, `DeleteButton.tsx` and `IconButton.tsx` stay flat.
+- *Prefix:* a file whose stem-named export is a plain function (neither a component returning JSX nor a `use*` hook) leaves, unless the function returns a named type led by the cluster word. `deleteEntry.ts` and `buildRows.ts` leave; `recurrenceForm.ts` returning `RecurrenceForm` stays. Components and hooks never leave a prefix cluster, so `PermissionBanner.tsx` and `useAccountSummary.ts` are still reported.
+- A noun-led function family returning unrelated types is an accepted miss. A file whose stem-named export is a value, class or type, and a file with no such export, stay in the cluster.
+
 Word boundaries are an uppercase letter, `_`, or the character after `_`, so `foo_bar.ts` and `foobar.ts` never cluster, and neither do `Foo.tsx` and `Foos.tsx`. The hook marker `use` before an uppercase letter is not a token: `useFoo.ts` and `useBar.ts` never cluster, `useFooBar.ts` and `useFooBaz.ts` cluster on `Foo`, and `useBarFoo.ts` and `useFoo.ts` cluster on the suffix `Foo`. A prefix cluster is skipped when a sibling directory already has the prefix's name. `index.*`, `*.test.*`, `*.spec.*`, `*.testkit.*`, `*.gen.*`, `*.generated.*`, and `.d.ts` files neither report nor count as siblings. Only `.ts`, `.tsx`, `.js`, and `.jsx` files take part.
+
+## Type information
+
+Enable typed linting for the files it runs on:
+
+```js
+languageOptions: {
+  parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
+}
+```
+
+Without it the rule throws `tenets/file-stutter needs type information to lint <file>`. It sits in the `typed` preset.
 
 ## Options
 
@@ -33,10 +51,10 @@ Word boundaries are an uppercase letter, `_`, or the character after `_`, so `fo
 | `directions` | `["prefix", "suffix"]` | Which ends of the filename to compare |
 | `minTokenLength` | `3` | Shortest prefix or suffix reported |
 | `minClusterSize` | `2` | Fewest files in a cluster |
-| `ignore` | `[]` | Regexes; matching basenames are skipped, e.g. `["Icon\\.tsx?$"]` |
+| `ignore` | `[]` | Regexes; matching basenames are skipped, e.g. `["\\.stories\\.tsx?$"]` |
 
 ```js
-"tenets/file-stutter": ["warn", { ignore: ["Icon\\.tsx?$"] }]
+"tenets/file-stutter": ["warn", { ignore: ["\\.stories\\.tsx?$"] }]
 ```
 
 Sibling identifiers in a package get the same check from [`name-stutter`](name-stutter.md).

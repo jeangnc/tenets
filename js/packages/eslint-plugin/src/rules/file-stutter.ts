@@ -2,6 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { createRule } from "../create-rule.ts";
 import { groupingFolders } from "../grouping-folders.ts";
+import { type StemExport, stemExportOf } from "../stem-export.ts";
+import { typedServicesOf } from "../typed-services.ts";
 
 type Direction = "prefix" | "suffix";
 
@@ -37,6 +39,7 @@ export const fileStutter = createRule<Options, Advice["messageId"]>({
     docs: {
       description:
         "Disallow sibling files that repeat a filename prefix or suffix; promote it to a concept folder.",
+      requiresTypeChecking: true,
     },
     schema: [
       {
@@ -80,12 +83,19 @@ export const fileStutter = createRule<Options, Advice["messageId"]>({
     if (!isModule(basename)) return {};
 
     const directory = path.dirname(filename);
+    const { program } = typedServicesOf(context);
+    const stemExportOfSibling = (sibling: string) =>
+      stemExportOf(program, path.join(directory, sibling), stem(sibling));
     const siblings = siblingsOf(directory, isModule);
     const clusters = directions
       .map((direction) => clusterOf(basename, siblings, direction))
       .filter((cluster): cluster is Cluster => cluster !== null)
+      .map((cluster) => withoutLeavers(cluster, stemExportOfSibling))
       .filter(
-        ({ token, members }) => token.length >= minTokenLength && members.length >= minClusterSize,
+        ({ token, members }) =>
+          members.includes(basename) &&
+          token.length >= minTokenLength &&
+          members.length >= minClusterSize,
       );
     const role = path.basename(directory);
 
@@ -111,6 +121,27 @@ function stem(name: string) {
 
 function namespaceStem(name: string) {
   return stem(name).replace(hookMarker, "");
+}
+
+function withoutLeavers(cluster: Cluster, exportOf: (sibling: string) => StemExport): Cluster {
+  return {
+    ...cluster,
+    members: cluster.members.filter((member) => !leaves(cluster, exportOf(member))),
+  };
+}
+
+function leaves({ direction, token }: Cluster, stemExport: StemExport) {
+  if (direction === "suffix") return stemExport.kind !== "absent";
+
+  return stemExport.kind === "function" && !isLedBy(stemExport.returnedTypeName, token);
+}
+
+function isLedBy(typeName: string | null, token: string) {
+  if (typeName === null) return false;
+  const led = upperFirst(typeName);
+  const word = upperFirst(token);
+
+  return led.startsWith(word) && !/[a-z]/.test(led.charAt(word.length));
 }
 
 function siblingsOf(directory: string, isModule: (name: string) => boolean): Siblings {

@@ -6,6 +6,7 @@ import {
 } from "@typescript-eslint/utils";
 import ts from "typescript";
 import { createRule } from "../create-rule.ts";
+import { constituentsOf, renders } from "../rendered-type.ts";
 import { rootDirectoryOf } from "../root-directory.ts";
 import { typedServicesOf } from "../typed-services.ts";
 
@@ -39,7 +40,6 @@ const excludedSource =
   /(?:^|\/)(?:__tests__|__generated__|generated|node_modules)\/|\.(?:test|spec|testkit|gen|generated)\.[cm]?[jt]sx?$|\.d\.ts$/;
 const parameterObject = /(?:Input|Params|Props|Options)$/;
 const hookName = /^use[A-Z]/;
-const renderedType = /(?:^|\.)(?:JSX\.Element|ReactElement|ReactNode|ReactPortal)$/;
 const scalar =
   ts.TypeFlags.StringLike |
   ts.TypeFlags.NumberLike |
@@ -179,18 +179,6 @@ function enviedOwner(
   if (constructs(analysis, signature, owner)) return null;
 
   return fitsOwnerFeature(analysis, declaration, fn, owner) ? owner : null;
-}
-
-function renders(checker: ts.TypeChecker, type: ts.Type) {
-  return [type, ...constituentsOf(type)].some((constituent) => {
-    const symbol = constituent.aliasSymbol ?? constituent.getSymbol();
-
-    return symbol !== undefined && renderedType.test(checker.getFullyQualifiedName(symbol));
-  });
-}
-
-function constituentsOf(type: ts.Type) {
-  return type.isUnion() ? type.types : [type];
 }
 
 function soleReadOwner(analysis: Analysis, fn: FunctionLike) {

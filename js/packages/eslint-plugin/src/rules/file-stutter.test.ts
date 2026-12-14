@@ -1,11 +1,17 @@
+import fs from "node:fs";
 import path from "node:path";
-import { ruleTester } from "../rule-tester.ts";
+import { ruleTester, typedRuleTesterIn } from "../rule-tester.ts";
 import { fileStutter } from "./file-stutter.ts";
 
-const fixture = (file: string) => path.join(import.meta.dirname, "fixtures", "file-stutter", file);
+const fixtureRoot = path.join(import.meta.dirname, "fixtures", "file-stutter");
+const fixture = (file: string) => path.join(fixtureRoot, file);
 const code = "export {};";
+const onDisk = (file: string) => ({
+  code: fs.readFileSync(fixture(file), "utf8"),
+  filename: fixture(file),
+});
 
-ruleTester.run("file-stutter", fileStutter, {
+typedRuleTesterIn(fixtureRoot).run("file-stutter", fileStutter, {
   valid: [
     { code, filename: fixture("lone/Solo.tsx") },
     { code, filename: fixture("short-token/Aa.tsx") },
@@ -28,9 +34,17 @@ ruleTester.run("file-stutter", fileStutter, {
     { code, filename: fixture("pascal-prefix/FooBar.tsx"), options: [{ minTokenLength: 4 }] },
     { code, filename: fixture("pascal-prefix/FooBar.tsx"), options: [{ minClusterSize: 3 }] },
     { code, filename: fixture("camel-suffix/fooWire.ts"), options: [{ directions: ["prefix"] }] },
-    { code, filename: "relative/FooBar.tsx" },
     { code, filename: fixture("hooks/useFoo.ts") },
     { code, filename: fixture("bare-token/Foos.tsx") },
+    onDisk("named-suffix/SaveButton.tsx"),
+    onDisk("named-suffix/DeleteButton.tsx"),
+    onDisk("named-suffix/IconButton.tsx"),
+    onDisk("named-function-suffix/createEntry.ts"),
+    onDisk("suffix-pair/RowButton.ts"),
+    onDisk("suffix-mixed/SaveButton.tsx"),
+    onDisk("verb-prefix/deleteEntry.ts"),
+    onDisk("verb-prefix/deletePayee.ts"),
+    onDisk("prefix-mixed/recurrenceOf.ts"),
   ],
   invalid: [
     {
@@ -367,5 +381,108 @@ ruleTester.run("file-stutter", fileStutter, {
         },
       ],
     },
+    {
+      ...onDisk("suffix-mixed/RowButton.ts"),
+      errors: [
+        {
+          messageId: "fileStutter",
+          data: {
+            direction: "suffix",
+            token: "Button",
+            members: "CellButton.ts, RowButton.ts",
+            target: "button/Row.ts",
+          },
+        },
+      ],
+    },
+    {
+      ...onDisk("outside-program/RowButton.ts"),
+      errors: [
+        {
+          messageId: "fileStutter",
+          data: {
+            direction: "suffix",
+            token: "Button",
+            members: "CellButton.ts, RowButton.ts",
+            target: "button/Row.ts",
+          },
+        },
+      ],
+    },
+    {
+      ...onDisk("typed-prefix/recurrenceForm.ts"),
+      errors: [
+        {
+          messageId: "fileStutter",
+          data: {
+            direction: "prefix",
+            token: "recurrence",
+            members: "recurrenceForm.ts, recurrenceRule.ts",
+            target: "recurrence/form.ts",
+          },
+        },
+      ],
+    },
+    {
+      ...onDisk("prefix-mixed/recurrenceForm.ts"),
+      errors: [
+        {
+          messageId: "fileStutter",
+          data: {
+            direction: "prefix",
+            token: "recurrence",
+            members: "recurrenceForm.ts, recurrenceRule.ts",
+            target: "recurrence/form.ts",
+          },
+        },
+      ],
+    },
+    {
+      ...onDisk("value-prefix/budgetRate.ts"),
+      errors: [
+        {
+          messageId: "fileStutter",
+          data: {
+            direction: "prefix",
+            token: "budget",
+            members: "budgetCap.ts, budgetRate.ts",
+            target: "budget/rate.ts",
+          },
+        },
+      ],
+    },
+    {
+      ...onDisk("component-prefix/PermissionBanner.tsx"),
+      errors: [
+        {
+          messageId: "fileStutter",
+          data: {
+            direction: "prefix",
+            token: "Permission",
+            members: "PermissionBanner.tsx, PermissionToast.tsx",
+            target: "permission/Banner.tsx",
+          },
+        },
+      ],
+    },
+    {
+      ...onDisk("hook-prefix-exported/useAccountSummary.ts"),
+      errors: [
+        {
+          messageId: "fileStutter",
+          data: {
+            direction: "prefix",
+            token: "Account",
+            members: "useAccountList.ts, useAccountSummary.ts",
+            target: "account/useSummary.ts",
+          },
+        },
+      ],
+    },
   ],
+});
+
+ruleTester.run("file-stutter without an absolute filename", fileStutter, {
+  valid: [{ code, filename: "relative/FooBar.tsx" }],
+  invalid: [],
 });
