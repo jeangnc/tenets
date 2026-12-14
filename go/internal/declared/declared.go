@@ -9,9 +9,21 @@ import (
 	"golang.org/x/tools/go/analysis"
 )
 
+type Kind int
+
+const (
+	Func Kind = iota
+	Method
+	Type
+	Const
+	Var
+)
+
 type Name struct {
 	Ident      *ast.Ident
+	Kind       Kind
 	Enumerated bool
+	Object     types.Object
 }
 
 func Siblings(pass *analysis.Pass) [][]Name {
@@ -24,13 +36,13 @@ func Siblings(pass *analysis.Pass) [][]Name {
 			case *ast.FuncDecl:
 				receiver := receiverName(declaration)
 				if receiver == "" {
-					packageLevel = appendNamed(packageLevel, Name{Ident: declaration.Name})
+					packageLevel = appendNamed(packageLevel, named(pass, declaration.Name, Func))
 					continue
 				}
 				if _, seen := methods[receiver]; !seen {
 					receivers = append(receivers, receiver)
 				}
-				methods[receiver] = appendNamed(methods[receiver], Name{Ident: declaration.Name})
+				methods[receiver] = appendNamed(methods[receiver], named(pass, declaration.Name, Method))
 			case *ast.GenDecl:
 				packageLevel = append(packageLevel, specNames(pass, declaration)...)
 			}
@@ -81,26 +93,34 @@ func specNames(pass *analysis.Pass, declaration *ast.GenDecl) []Name {
 	for _, spec := range declaration.Specs {
 		switch spec := spec.(type) {
 		case *ast.TypeSpec:
-			names = appendNamed(names, Name{Ident: spec.Name})
+			names = appendNamed(names, named(pass, spec.Name, Type))
 		case *ast.ValueSpec:
+			kind := Var
+			if declaration.Tok == token.CONST {
+				kind = Const
+			}
 			for _, ident := range spec.Names {
-				names = appendNamed(names, Name{Ident: ident, Enumerated: isEnumerated(pass, declaration.Tok, ident)})
+				names = appendNamed(names, named(pass, ident, kind))
 			}
 		}
 	}
 	return names
 }
 
-func isEnumerated(pass *analysis.Pass, kind token.Token, ident *ast.Ident) bool {
+func named(pass *analysis.Pass, ident *ast.Ident, kind Kind) Name {
 	object := pass.TypesInfo.Defs[ident]
-	if object == nil {
+	return Name{Ident: ident, Kind: kind, Object: object, Enumerated: isEnumerated(pass, kind, object)}
+}
+
+func isEnumerated(pass *analysis.Pass, kind Kind, object types.Object) bool {
+	if (kind != Const && kind != Var) || object == nil {
 		return false
 	}
 	named, ok := types.Unalias(object.Type()).(*types.Named)
 	if !ok {
 		return false
 	}
-	return kind == token.CONST || named.Obj().Pkg() == pass.Pkg
+	return kind == Const || named.Obj().Pkg() == pass.Pkg
 }
 
 func appendNamed(names []Name, name Name) []Name {

@@ -44,7 +44,7 @@ func TestAnalyzer_Run_SkipsValuesOfLocallyDeclaredTypes(t *testing.T) {
 	analysistest.Run(t, analysistest.TestData(), analyzer(t, nil), "enumerated")
 }
 
-func TestAnalyzer_Run_ClustersSentinelErrorsApartByPrefixOnly(t *testing.T) {
+func TestAnalyzer_Run_SkipsSentinelErrorsOfAnyErrorType(t *testing.T) {
 	analysistest.Run(t, analysistest.TestData(), analyzer(t, nil), "sentinel")
 }
 

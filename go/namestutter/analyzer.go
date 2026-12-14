@@ -81,7 +81,7 @@ func (p *plugin) GetLoadMode() string {
 
 func (p *plugin) run(pass *analysis.Pass) (any, error) {
 	for _, siblings := range declared.Siblings(pass) {
-		for _, cluster := range p.clusters(siblings) {
+		for _, cluster := range p.clusters(withoutSentinels(siblings)) {
 			report(pass, cluster)
 		}
 	}

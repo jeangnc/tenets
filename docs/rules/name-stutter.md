@@ -23,7 +23,7 @@ A leading conventional word is skipped, and the cluster forms on the next word i
 These never cluster:
 
 - **Enumerated values.** A constant of a named type, or a variable whose type this package declares, is already namespaced by its type. `StatusOpen`, `StatusPaid`, and `StatusClosed` pass.
-- **Sentinel errors across kinds.** An `Err` name clusters only with other `Err` names, and only by prefix. `ErrAccountRequired` never joins `accountBalance`, but `ErrSplitEmpty`, `ErrSplitOverflow`, and `ErrSplitUnbalanced` are reported.
+- **Sentinel errors.** A package-level variable whose type implements `error` is a value to compare with `errors.Is`, enumerated by its own message. `ErrSplitEmpty`, `ErrSplitOverflow`, and `ErrSplitUnbalanced` pass, whatever error type they hold.
 
 ## Go: `namestutter`
 
