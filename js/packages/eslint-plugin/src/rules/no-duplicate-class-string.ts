@@ -4,6 +4,7 @@ import { createRule } from "../create-rule.ts";
 
 const CLASS_ATTRIBUTES = new Set(["className", "class"]);
 const PREVIEW_LENGTH = 60;
+const SEVERAL_UTILITIES = /\S\s+\S/;
 
 export const noDuplicateClassString = createRule({
   name: "no-duplicate-class-string",
@@ -11,7 +12,7 @@ export const noDuplicateClassString = createRule({
     type: "suggestion",
     docs: {
       description:
-        "Disallow duplicate class strings in className/class within a file. Extract a component or variant.",
+        "Disallow duplicate class strings of several utilities in className/class within a file. Extract a component or variant.",
     },
     schema: [],
     messages: {
@@ -29,7 +30,7 @@ export const noDuplicateClassString = createRule({
         const value = attributeValue(node);
         if (value === null) return;
         const text = resolvedText(value, context.sourceCode.getScope(node))?.trim();
-        if (!text) return;
+        if (text === undefined || !SEVERAL_UTILITIES.test(text)) return;
         occurrencesByText.set(text, [...(occurrencesByText.get(text) ?? []), value]);
       },
       "Program:exit"() {

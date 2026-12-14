@@ -6,13 +6,16 @@ const longClasses =
 
 ruleTester.run("no-duplicate-class-string", noDuplicateClassString, {
   valid: [
-    '<><div className="p-4" /><div className="p-2" /></>',
+    '<><div className="p-4 text-sm" /><div className="p-2 text-sm" /></>',
+    '<><div className="p-4" /><div className="p-4" /></>',
+    '<><div class="flex" /><div className=" flex " /></>',
+    'const base = "p-4"; <><div className={base} /><div className={base} /></>',
     '<><div className="" /><div className="" /></>',
-    '<><div title="p-4" /><div title="p-4" /></>',
-    "<><div className={`p-4 ${a}`} /><div className={`p-4 ${a}`} /></>",
-    'let base = "p-4"; <><div className={base} /><div className="p-4" /></>',
-    'const props = { className: "p-4" }; const other = { className: "p-4" };',
-    '<><div headerClassName="p-4" /><div headerClassName="p-4" /></>',
+    '<><div title="p-4 text-sm" /><div title="p-4 text-sm" /></>',
+    "<><div className={`p-4 text-sm ${a}`} /><div className={`p-4 text-sm ${a}`} /></>",
+    'let base = "p-4 text-sm"; <><div className={base} /><div className="p-4 text-sm" /></>',
+    'const props = { className: "p-4 text-sm" }; const other = { className: "p-4 text-sm" };',
+    '<><div headerClassName="p-4 text-sm" /><div headerClassName="p-4 text-sm" /></>',
   ],
   invalid: [
     {
@@ -23,19 +26,19 @@ ruleTester.run("no-duplicate-class-string", noDuplicateClassString, {
       ],
     },
     {
-      code: '<><div class="p-4" /><div className=" p-4 " /></>',
+      code: '<><div class="p-4 text-sm" /><div className=" p-4 text-sm " /></>',
       errors: [{ messageId: "duplicate" }, { messageId: "duplicate" }],
     },
     {
-      code: "<><div className={'p-4'} /><div className={`p-4`} /><div className=\"p-4\" /></>",
+      code: "<><div className={'p-4 text-sm'} /><div className={`p-4 text-sm`} /><div className=\"p-4 text-sm\" /></>",
       errors: [
-        { messageId: "duplicate", data: { preview: "p-4", count: "3" } },
-        { messageId: "duplicate", data: { preview: "p-4", count: "3" } },
-        { messageId: "duplicate", data: { preview: "p-4", count: "3" } },
+        { messageId: "duplicate", data: { preview: "p-4 text-sm", count: "3" } },
+        { messageId: "duplicate", data: { preview: "p-4 text-sm", count: "3" } },
+        { messageId: "duplicate", data: { preview: "p-4 text-sm", count: "3" } },
       ],
     },
     {
-      code: 'const base = "p-4"; <><div className={base} /><div className="p-4" /></>',
+      code: 'const base = "p-4 text-sm"; <><div className={base} /><div className="p-4 text-sm" /></>',
       errors: [{ messageId: "duplicate" }, { messageId: "duplicate" }],
     },
     {
