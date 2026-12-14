@@ -46,7 +46,7 @@ func declares(contract *types.Interface, method string) bool {
 
 func chosen(names []declared.Name, imported contracts, sealed variants) []declared.Name {
 	return slices.DeleteFunc(slices.Clone(names), func(name declared.Name) bool {
-		return isSentinel(name) || imported.mandate(name) || namesResult(name) || sealed.seal(name)
+		return isSentinel(name) || imported.mandate(name) || namesResult(name) || sealed.include(name)
 	})
 }
 

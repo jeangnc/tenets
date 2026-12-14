@@ -33,7 +33,7 @@ func sealedVariants(pass *analysis.Pass) variants {
 	return found
 }
 
-func (v variants) seal(name declared.Name) bool {
+func (v variants) include(name declared.Name) bool {
 	return name.Kind == declared.Type && v[name.Object]
 }
 
