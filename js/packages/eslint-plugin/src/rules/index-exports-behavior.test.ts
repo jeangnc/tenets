@@ -125,6 +125,14 @@ typedRuleTester.run("index-exports-behavior", indexExportsBehavior, {
       name: "a handle with an optional function beside a required one",
       code: "export const handle: { readonly label: string; run(): void; stop?: () => void } = null!;",
     },
+    {
+      name: "a handle whose readonly member is a union of literals",
+      code: 'export const handle: { readonly kind: "a" | "b"; run(): void } = null!;',
+    },
+    {
+      name: "a handle whose readonly member is an optional scalar",
+      code: "export const handle: { readonly label?: string; run(): void } = null!;",
+    },
   ].map((test) => ({ filename: index, ...test })),
   invalid: [
     { name: "a declared constant", code: "export const LIMIT = 10;", errors: data("LIMIT") },
@@ -255,6 +263,11 @@ typedRuleTester.run("index-exports-behavior", indexExportsBehavior, {
           "an object of functions with an index signature",
           "export const registry: { run(): void; [name: string]: () => void } = null!;",
           "registry",
+        ],
+        [
+          "a readonly member that is a union of a scalar and an array",
+          "export const handle: { readonly table: string | string[]; run(): void } = null!;",
+          "handle",
         ],
       ] satisfies [name: string, code: string, exported: string][]
     ).map(([name, code, exported]) => ({

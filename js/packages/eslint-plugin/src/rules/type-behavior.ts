@@ -1,3 +1,4 @@
+import { isPropertyReadonlyInType } from "ts-api-utils";
 import ts from "typescript";
 
 type ObjectVerdict = (checker: ts.TypeChecker, type: ts.Type, depth: number) => boolean;
@@ -15,8 +16,6 @@ const scalarFlags =
   ts.TypeFlags.Void;
 const hiddenModifiers = ts.ModifierFlags.Private | ts.ModifierFlags.Protected;
 const iteratorKeyPrefix = "__@iterator@";
-const readonlyCheckFlag = 8;
-const { getCheckFlags } = ts as unknown as { getCheckFlags(symbol: ts.Symbol): number };
 
 export function isPublishedBehavior(checker: ts.TypeChecker, type: ts.Type) {
   return isBehavior(checker, type, memberDepth, isNamespaceOrHandle);
@@ -67,14 +66,18 @@ function isHandle(checker: ts.TypeChecker, type: ts.Type) {
 
   return (
     members.some((member) => isRequired(member) && isCallable(checker.getTypeOfSymbol(member))) &&
-    members.every((member) => isHandleMember(checker, member))
+    members.every((member) => isHandleMember(checker, type, member))
   );
 }
 
-function isHandleMember(checker: ts.TypeChecker, member: ts.Symbol) {
+function isHandleMember(checker: ts.TypeChecker, owner: ts.Type, member: ts.Symbol) {
   const type = checker.getTypeOfSymbol(member);
 
-  return isUntyped(type) || isOptionallyCallable(type) || (isReadonly(member) && isScalar(type));
+  return (
+    isUntyped(type) ||
+    isOptionallyCallable(type) ||
+    (isScalar(type) && isPropertyReadonlyInType(owner, member.escapedName, checker))
+  );
 }
 
 function isOptionallyCallable(type: ts.Type) {
@@ -87,15 +90,6 @@ function withoutUndefined(union: ts.UnionType) {
 
 function isRequired(member: ts.Symbol) {
   return !(member.flags & ts.SymbolFlags.Optional);
-}
-
-function isReadonly(member: ts.Symbol) {
-  return (
-    Boolean(getCheckFlags(member) & readonlyCheckFlag) ||
-    (member.declarations ?? []).some(
-      (declaration) => ts.getCombinedModifierFlags(declaration) & ts.ModifierFlags.Readonly,
-    )
-  );
 }
 
 function isUntyped(type: ts.Type) {
@@ -111,7 +105,10 @@ function isCallable(type: ts.Type) {
 }
 
 function isScalar(type: ts.Type): boolean {
-  return Boolean(type.flags & scalarFlags) || (type.isIntersection() && type.types.some(isScalar));
+  if (type.isUnion()) return type.types.every(isScalar);
+  if (type.isIntersection()) return type.types.some(isScalar);
+
+  return Boolean(type.flags & scalarFlags);
 }
 
 function isCollection(checker: ts.TypeChecker, type: ts.Type) {
