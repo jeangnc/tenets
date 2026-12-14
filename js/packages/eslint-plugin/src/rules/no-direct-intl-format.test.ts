@@ -9,6 +9,18 @@ ruleTester.run("no-direct-intl-format", noDirectIntlFormat, {
     "new Intl['NumberFormat']('en-US');",
     "new NumberFormat('en-US');",
     "new Formatter.NumberFormat('en-US');",
+    {
+      name: "a file inside the formatters directory",
+      code: "new Intl.NumberFormat('en-US');",
+      filename: "src/lib/format/money.ts",
+      options: [{ formatters: "src/lib/format" }],
+    },
+    {
+      name: "the formatters module itself",
+      code: "new Intl.NumberFormat('en-US');",
+      filename: "src/lib/format.ts",
+      options: [{ formatters: "src/lib/format" }],
+    },
   ],
   invalid: [
     {
@@ -26,14 +38,23 @@ ruleTester.run("no-direct-intl-format", noDirectIntlFormat, {
       }),
     ),
     {
+      name: "a file outside the formatters module",
       code: "new Intl.NumberFormat('en-US');",
-      options: [{ formatters: "@/lib/format" }],
+      filename: "src/features/ledger/total.ts",
+      options: [{ formatters: "src/lib/format" }],
       errors: [
         {
           messageId: "directWithFormatters",
-          data: { format: "NumberFormat", formatters: "@/lib/format" },
+          data: { format: "NumberFormat", formatters: "src/lib/format" },
         },
       ],
+    },
+    {
+      name: "a sibling whose name only starts like the formatters module",
+      code: "new Intl.NumberFormat('en-US');",
+      filename: "src/lib/formatting.ts",
+      options: [{ formatters: "src/lib/format" }],
+      errors: [{ messageId: "directWithFormatters" }],
     },
   ],
 });

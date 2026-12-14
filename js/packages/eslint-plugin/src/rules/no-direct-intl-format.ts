@@ -1,5 +1,7 @@
+import path from "node:path";
 import type { TSESTree } from "@typescript-eslint/utils";
 import { createRule } from "../create-rule.ts";
+import { rootDirectoryOf } from "../root-directory.ts";
 
 const FORMATS = new Set([
   "NumberFormat",
@@ -19,7 +21,7 @@ export const noDirectIntlFormat = createRule<Options, "direct" | "directWithForm
     type: "suggestion",
     docs: {
       description:
-        "Disallow constructing Intl.<Format> directly. Route locale-aware formatting through shared helpers.",
+        "Disallow constructing Intl.<Format> outside the module that owns formatting. Route locale-aware formatting through its helpers.",
     },
     schema: [
       {
@@ -37,6 +39,9 @@ export const noDirectIntlFormat = createRule<Options, "direct" | "directWithForm
   },
   defaultOptions: [{}],
   create(context, [{ formatters }]) {
+    const root = rootDirectoryOf(context);
+    if (formatters !== undefined && isOwnedBy(path.resolve(root, formatters), context)) return {};
+
     function check(node: TSESTree.NewExpression | TSESTree.CallExpression) {
       const format = intlFormatName(node.callee);
       if (format === null) return;
@@ -50,6 +55,15 @@ export const noDirectIntlFormat = createRule<Options, "direct" | "directWithForm
     return { NewExpression: check, CallExpression: check };
   },
 });
+
+function isOwnedBy(owner: string, { cwd, filename }: { cwd: string; filename: string }) {
+  const name = path.basename(owner);
+  const [entry = ""] = path
+    .relative(path.dirname(owner), path.resolve(cwd, filename))
+    .split(path.sep);
+
+  return entry === name || entry.startsWith(`${name}.`);
+}
 
 function intlFormatName(callee: TSESTree.Expression): string | null {
   if (callee.type !== "MemberExpression" || callee.computed) return null;

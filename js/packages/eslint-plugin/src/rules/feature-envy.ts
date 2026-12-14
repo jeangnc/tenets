@@ -6,6 +6,7 @@ import {
 } from "@typescript-eslint/utils";
 import ts from "typescript";
 import { createRule } from "../create-rule.ts";
+import { rootDirectoryOf } from "../root-directory.ts";
 import { typedServicesOf } from "../typed-services.ts";
 
 type Options = [{ featureRoots?: string[] }];
@@ -140,10 +141,6 @@ function featureDirectoryUnder(root: string, sourcePath: string) {
   const [name, ...rest] = sourcePath.slice(root.length + 1).split("/");
 
   return name && rest.length > 0 ? `${root}/${name}` : null;
-}
-
-function rootDirectoryOf(context: Context) {
-  return context.languageOptions.parserOptions.tsconfigRootDir ?? context.cwd;
 }
 
 function homeOf(locateFeature: FeatureLocator, sourcePath: string) {
