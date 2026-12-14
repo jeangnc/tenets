@@ -35,7 +35,7 @@ export default [
 ];
 ```
 
-`recommended` enables every rule at `error` and needs typed linting for `feature-envy` and `index-exports-behavior`. Subsets: `typed`, `react`, `react-native`, `tailwind`. `readabilityRules` needs `eslint-plugin-sonarjs`.
+`recommended` enables every rule at `error` and needs typed linting for `destructure-dot-access`, `destructure-jsx-dot-access`, `feature-envy` and `index-exports-behavior`. Subsets: `typed`, `react`, `react-native`, `tailwind`. `readabilityRules` needs `eslint-plugin-sonarjs`.
 
 ## golangci-lint
 

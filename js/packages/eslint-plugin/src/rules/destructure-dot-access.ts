@@ -1,13 +1,13 @@
 import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
 import { createRule } from "../create-rule.ts";
+import { typedServicesOf } from "../typed-services.ts";
+import { cellTypesSchema, isDestructurable, propertyNameOf } from "./destructurable.ts";
 
-type Options = [{ minCount?: number }];
+type Options = [{ minCount?: number; cellTypes?: string[] }];
 type Variable = TSESLint.Scope.Variable;
 type Scope = TSESLint.Scope.Scope;
 type MemberAccess = TSESTree.MemberExpression | TSESTree.JSXMemberExpression;
 
-const liveAccessorHooks = new Set(["useRef", "useSharedValue"]);
-const classInstanceHooks = new Set(["useQueryClient"]);
 export const destructureDotAccess = createRule<Options, "destructure">({
   name: "destructure-dot-access",
   meta: {
@@ -15,11 +15,12 @@ export const destructureDotAccess = createRule<Options, "destructure">({
     docs: {
       description:
         "Destructure hook returns at the top of the function instead of dot-accessing them at call sites.",
+      requiresTypeChecking: true,
     },
     schema: [
       {
         type: "object",
-        properties: { minCount: { type: "integer", minimum: 2 } },
+        properties: { minCount: { type: "integer", minimum: 2 }, cellTypes: cellTypesSchema },
         additionalProperties: false,
       },
     ],
@@ -29,10 +30,14 @@ export const destructureDotAccess = createRule<Options, "destructure">({
     },
   },
   defaultOptions: [{ minCount: 2 }],
-  create(context, [{ minCount = 2 }]) {
+  create(context, [{ minCount = 2, cellTypes = [] }]) {
+    const services = typedServicesOf(context);
+
     function reportIfRepeated(variable: Variable) {
       const accesses = memberAccessesOf(variable);
       if (accesses.length < minCount) return;
+      const properties = accesses.map(propertyNameOf);
+      if (!isDestructurable({ variable, properties, services, cellTypes })) return;
       for (const access of accesses) {
         context.report({
           node: access,
@@ -70,12 +75,7 @@ function isTracked(variable: Variable): boolean {
   const definition = variable.defs[0];
   if (definition?.type !== "Variable" || definition.node.id.type !== "Identifier") return false;
   const hook = calleeName(definition.node.init);
-  return (
-    hook !== null &&
-    /^use[A-Z]/.test(hook) &&
-    !liveAccessorHooks.has(hook) &&
-    !classInstanceHooks.has(hook)
-  );
+  return hook !== null && /^use[A-Z]/.test(hook);
 }
 
 function calleeName(init: TSESTree.Expression | null): string | null {

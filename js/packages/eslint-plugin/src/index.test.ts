@@ -29,12 +29,12 @@ describe("eslint-plugin-tenets", () => {
     },
   );
 
-  it("reports repeated dot-access through the recommended preset", () => {
-    const code = "function Entries() {\n  const query = useEntries();\n  return query.data ?? query.error;\n}\n";
-    const { "tenets/feature-envy": _typed, ...untypedRules } = tenets.configs.recommended.rules ?? {};
-    expect(lint(code, { ...tenets.configs.recommended, rules: untypedRules }).map(({ ruleId }) => ruleId)).toEqual([
-      "tenets/destructure-dot-access",
-      "tenets/destructure-dot-access",
-    ]);
+  it("reports a direct Intl format through the recommended preset", () => {
+    const typedRules = Object.keys(tenets.configs.typed.rules ?? {});
+    const untypedRules = Object.fromEntries(
+      Object.entries(tenets.configs.recommended.rules ?? {}).filter(([name]) => !typedRules.includes(name)),
+    );
+    const messages = lint("new Intl.NumberFormat('en-US');\n", { ...tenets.configs.recommended, rules: untypedRules });
+    expect(messages.map(({ ruleId }) => ruleId)).toEqual(["tenets/no-direct-intl-format"]);
   });
 });

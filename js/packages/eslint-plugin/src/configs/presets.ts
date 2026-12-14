@@ -8,6 +8,8 @@ export const recommended: Preset = Object.fromEntries(
 );
 
 export const typed: Preset = {
+  "tenets/destructure-dot-access": "error",
+  "tenets/destructure-jsx-dot-access": "error",
   "tenets/feature-envy": "warn",
   "tenets/index-exports-behavior": "error",
 };
