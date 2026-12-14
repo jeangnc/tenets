@@ -7,7 +7,7 @@ import (
 	"golang.org/x/tools/go/analysis/analysistest"
 )
 
-func TestAnalyzer_Run_ReportsSharedPrefix(t *testing.T) {
+func TestAnalyzer_Run_ReportsSharedPrefixOnlyWhenAMemberNamesAThing(t *testing.T) {
 	analysistest.Run(t, analysistest.TestData(), analyzer(t, nil), "prefix")
 }
 
@@ -15,7 +15,7 @@ func TestAnalyzer_Run_ReportsSharedTwoWordSuffix(t *testing.T) {
 	analysistest.Run(t, analysistest.TestData(), analyzer(t, nil), "suffix")
 }
 
-func TestAnalyzer_Run_SkipsConventionalPrefixesAndTypedConstants(t *testing.T) {
+func TestAnalyzer_Run_SkipsVerbLedFunctionsAndTypedConstants(t *testing.T) {
 	analysistest.Run(t, analysistest.TestData(), analyzer(t, nil), "exempt")
 }
 
@@ -23,8 +23,14 @@ func TestAnalyzer_Run_GroupsMethodsByReceiver(t *testing.T) {
 	analysistest.Run(t, analysistest.TestData(), analyzer(t, nil), "receiver")
 }
 
-func TestAnalyzer_Run_SkipsConfiguredPrefixes(t *testing.T) {
-	analysistest.Run(t, analysistest.TestData(), analyzer(t, map[string]any{"prefixes": []any{"capture"}}), "configured")
+func TestAnalyzer_Run_JudgesSuffixOnTheFullName(t *testing.T) {
+	analysistest.Run(t, analysistest.TestData(), analyzer(t, nil), "fullname")
+}
+
+func TestNew_RejectsTheRemovedPrefixesSetting(t *testing.T) {
+	if _, err := New(map[string]any{"prefixes": []any{"capture"}}); err == nil {
+		t.Fatal("New accepted a prefixes setting")
+	}
 }
 
 func analyzer(t *testing.T, settings map[string]any) *analysis.Analyzer {

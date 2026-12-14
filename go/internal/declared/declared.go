@@ -26,6 +26,14 @@ type Name struct {
 	Object     types.Object
 }
 
+func (n Name) Returned() *types.Named {
+	function, ok := n.Object.(*types.Func)
+	if !ok || function.Signature().Results().Len() == 0 {
+		return nil
+	}
+	return element(function.Signature().Results().At(0).Type())
+}
+
 func Siblings(pass *analysis.Pass) [][]Name {
 	packageLevel := []Name{}
 	methods := map[string][]Name{}
@@ -121,6 +129,39 @@ func isEnumerated(pass *analysis.Pass, kind Kind, object types.Object) bool {
 		return false
 	}
 	return kind == Const || named.Obj().Pkg() == pass.Pkg
+}
+
+func element(t types.Type) *types.Named {
+	for {
+		switch typed := types.Unalias(t).(type) {
+		case *types.Pointer:
+			t = typed.Elem()
+		case *types.Slice:
+			t = typed.Elem()
+		case *types.Map:
+			t = typed.Elem()
+		case *types.Named:
+			yielded, ok := iterated(typed)
+			if !ok {
+				return typed
+			}
+			t = yielded
+		default:
+			return nil
+		}
+	}
+}
+
+func iterated(named *types.Named) (types.Type, bool) {
+	object := named.Obj()
+	if object.Pkg() == nil || object.Pkg().Path() != "iter" || named.TypeArgs().Len() == 0 {
+		return nil, false
+	}
+	switch object.Name() {
+	case "Seq", "Seq2":
+		return named.TypeArgs().At(named.TypeArgs().Len() - 1), true
+	}
+	return nil, false
 }
 
 func appendNamed(names []Name, name Name) []Name {

@@ -1,13 +1,13 @@
 # name-stutter
 
-Flags three or more sibling identifiers that share a leading word or the same two trailing words. Reports once per cluster, at its first member.
+Flags three or more sibling identifiers that share a leading word that names a thing, or the same two trailing words. Reports once per cluster, at its first member.
 
 **Tenet:** a word repeated across sibling names is a namespace the names are carrying by hand. Promote it to a type or package and drop it from the members.
 
 ```go
-func targetLease()    {} // ✗ prefix "target" → a target type with Lease, Override, Period
-func targetOverride() {}
-func targetPeriod()   {}
+type targetLease struct{}    // ✗ prefix "target" → a target type with Lease, Override, Period
+type targetOverride struct{}
+type targetPeriod struct{}
 
 func sumByMonth()         {} // ✗ suffix "byMonth" → a byMonth index or package
 func postedSpendByMonth() {}
@@ -18,7 +18,9 @@ Siblings are a package's top-level functions, types, variables, and constants, o
 
 Words split at camelCase and `_` boundaries. An acronym run is one word, so `writeJSON` has two words and `ListIDsByPayee` has four. A prefix needs at least three letters and a name of two or more words. A suffix is the last two words of a name with three or more.
 
-A leading conventional word is skipped, and the cluster forms on the next word instead. `GetCreditCardBalance` and `creditLimit` cluster on `credit`. The default list holds Go and CRUD verbs: `err new must is has get set list find create update delete upsert handle parse validate with insert read write load save fetch build make add remove keep`. Any other shared verb (`lock`, `capture`) is reported on purpose: many siblings repeating one action suggest a type that owns it.
+A prefix cluster is a namespace only when it names a thing. It is reported when at least one member is a type, constant, or variable, or a function whose first result is a named type led by the cluster word. The result is unwrapped through pointers, slices, maps, and iterators (`iter.Seq`, `iter.Seq2`, through the last type argument), may come from any package, and matches the word with or without a plural `s`. Go functions are verb-first, so `lockAccount`, `requireSession`, and `sameDay` never report on their verb. A family of `scheduleRows() []Schedule` and its siblings does.
+
+A suffix is judged on the full name, so `newFooBar` carries the suffix `fooBar`.
 
 These never cluster:
 
@@ -31,7 +33,6 @@ A golangci-lint module plugin.
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `prefixes` | `[]` | Extra leading words to skip, added to the defaults |
 | `ignore` | `[]` | Cluster words to never report, matched without case, e.g. `["lock", "byMonth"]` |
 
 ```yaml
@@ -43,7 +44,6 @@ linters:
       namestutter:
         type: module
         settings:
-          prefixes: [capture]
           ignore: [lock]
 ```
 

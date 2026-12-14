@@ -23,7 +23,7 @@ var (
 )
 
 var (
-	errLabelEmpty = "label empty" // want `identifiers \[errLabelEmpty, errLabelLong, errLabelShort\] share prefix "label"; let a "label" type or package carry it`
+	errLabelEmpty = "label empty" // want `identifiers \[errLabelEmpty, errLabelLong, errLabelShort\] share prefix "err"; let a "err" type or package carry it`
 	errLabelLong  = "label long"
 	errLabelShort = "label short"
 )

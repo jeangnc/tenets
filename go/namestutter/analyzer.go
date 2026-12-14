@@ -3,7 +3,6 @@ package namestutter
 import (
 	"cmp"
 	"fmt"
-	"go/token"
 	"slices"
 	"strings"
 
@@ -12,6 +11,11 @@ import (
 
 	"github.com/jeangnc/tenets/go/internal/declared"
 	"github.com/jeangnc/tenets/go/internal/split"
+)
+
+const (
+	prefix = "prefix"
+	suffix = "suffix"
 )
 
 const (
@@ -24,36 +28,22 @@ func init() {
 	register.Plugin("namestutter", New)
 }
 
-var conventionalPrefixes = []string{
-	"err", "new", "must", "is", "has", "get", "set", "list", "find",
-	"create", "update", "delete", "upsert", "handle", "parse", "validate", "with",
-	"insert", "read", "write", "load", "save", "fetch", "build", "make", "add", "remove", "keep",
-}
-
 type settings struct {
-	Prefixes []string `json:"prefixes"`
-	Ignore   []string `json:"ignore"`
+	Ignore []string `json:"ignore"`
 }
 
 type plugin struct {
-	conventional map[string]bool
-	ignored      map[string]bool
+	ignored map[string]bool
 }
 
 type affix struct {
 	direction string
 	display   string
-	sentinel  bool
-}
-
-type member struct {
-	name string
-	pos  token.Pos
 }
 
 type cluster struct {
 	affix   affix
-	members []member
+	members []declared.Name
 }
 
 func New(raw any) (register.LinterPlugin, error) {
@@ -61,10 +51,7 @@ func New(raw any) (register.LinterPlugin, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &plugin{
-		conventional: lowered(slices.Concat(conventionalPrefixes, decoded.Prefixes)),
-		ignored:      lowered(decoded.Ignore),
-	}, nil
+	return &plugin{ignored: lowered(decoded.Ignore)}, nil
 }
 
 func (p *plugin) BuildAnalyzers() ([]*analysis.Analyzer, error) {
@@ -89,47 +76,39 @@ func (p *plugin) run(pass *analysis.Pass) (any, error) {
 }
 
 func (p *plugin) clusters(siblings []declared.Name) []cluster {
-	byAffix := make(map[affix][]member)
+	byAffix := make(map[affix][]declared.Name)
 	var order []affix
 	for _, name := range siblings {
 		if name.Enumerated {
 			continue
 		}
-		for _, found := range p.affixes(name.Ident.Name) {
+		for _, found := range affixes(name.Ident.Name) {
 			if _, seen := byAffix[found]; !seen {
 				order = append(order, found)
 			}
-			byAffix[found] = append(byAffix[found], member{name: name.Ident.Name, pos: name.Ident.Pos()})
+			byAffix[found] = append(byAffix[found], name)
 		}
 	}
 	var clusters []cluster
 	for _, found := range order {
-		if members := byAffix[found]; len(members) >= minimumClusterSize && !p.ignored[strings.ToLower(found.display)] {
-			clusters = append(clusters, cluster{affix: found, members: members})
+		candidate := cluster{affix: found, members: byAffix[found]}
+		if len(candidate.members) >= minimumClusterSize && !p.ignored[strings.ToLower(found.display)] && candidate.namesThing() {
+			clusters = append(clusters, candidate)
 		}
 	}
 	return clusters
 }
 
-func (p *plugin) affixes(name string) []affix {
-	all := split.Words(name)
-	sentinel := strings.EqualFold(all[0], "err")
-	words := p.significant(all)
+func affixes(name string) []affix {
+	words := split.Words(name)
 	var found []affix
 	if len(words) > 1 && len(words[0]) >= minimumAffixLength {
-		found = append(found, affix{direction: "prefix", display: strings.ToLower(words[0]), sentinel: sentinel})
+		found = append(found, affix{direction: prefix, display: strings.ToLower(words[0])})
 	}
-	if !sentinel && len(words) > suffixWords {
-		found = append(found, affix{direction: "suffix", display: camel(words[len(words)-suffixWords:])})
+	if len(words) > suffixWords {
+		found = append(found, affix{direction: suffix, display: camel(words[len(words)-suffixWords:])})
 	}
 	return found
-}
-
-func (p *plugin) significant(words []string) []string {
-	for len(words) > 1 && p.conventional[strings.ToLower(words[0])] {
-		words = words[1:]
-	}
-	return words
 }
 
 func camel(words []string) string {
@@ -142,15 +121,15 @@ func camel(words []string) string {
 }
 
 func report(pass *analysis.Pass, found cluster) {
-	first := slices.MinFunc(found.members, func(a, b member) int { return cmp.Compare(a.pos, b.pos) })
+	first := slices.MinFunc(found.members, func(a, b declared.Name) int { return cmp.Compare(a.Ident.Pos(), b.Ident.Pos()) })
 	names := make([]string, 0, len(found.members))
 	for _, each := range found.members {
-		names = append(names, each.name)
+		names = append(names, each.Ident.Name)
 	}
 	slices.Sort(names)
 	message := fmt.Sprintf("identifiers [%s] share %s %q; let a %q type or package carry it",
 		strings.Join(names, ", "), found.affix.direction, found.affix.display, found.affix.display)
-	pass.Reportf(first.pos, "%s", message)
+	pass.Reportf(first.Ident.Pos(), "%s", message)
 }
 
 func lowered(words []string) map[string]bool {

@@ -2,7 +2,9 @@ package receiver
 
 type Ledger struct{}
 
-func (Ledger) scheduleRows() {} // want `identifiers \[scheduleChain, scheduleRows, scheduleSpan\] share prefix "schedule"; let a "schedule" type or package carry it`
+type Schedule struct{}
+
+func (Ledger) scheduleRows() []Schedule { return nil } // want `identifiers \[scheduleChain, scheduleRows, scheduleSpan\] share prefix "schedule"; let a "schedule" type or package carry it`
 
 func (Ledger) scheduleChain() {}
 
