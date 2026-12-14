@@ -1,11 +1,13 @@
-package app
+package app // want package:"example.com/other net/http strings"
 
 import (
 	"net/http"
 	"strings"
 
+	"example.com/app/chain"
 	"example.com/app/gen"
 	"example.com/app/model"
+	"example.com/app/nested"
 	"example.com/app/vendorapi"
 	"example.com/app/view"
 	"example.com/app/wire"
@@ -132,6 +134,14 @@ func transferAmount(input TransferInput) int {
 
 func pointerBalance(summary *Summary) int { // want "pointerBalance reads Summary"
 	return summary.Balance
+}
+
+func nameOfWrapper(wrapper chain.Wrapper) int {
+	return len(wrapper.Name) + len(model.Account{}.Name)
+}
+
+func holderOfWrapper(wrapper chain.Wrapper) int { // want "holderOfWrapper reads chain.Wrapper"
+	return len(wrapper.Name) + len(nested.Holder{}.Account.Name)
 }
 
 type moveParams struct {

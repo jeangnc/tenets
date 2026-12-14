@@ -7,6 +7,7 @@ import (
 	"go/token"
 	"go/types"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -41,9 +42,10 @@ func New(raw any) (register.LinterPlugin, error) {
 
 func (p *plugin) BuildAnalyzers() ([]*analysis.Analyzer, error) {
 	return []*analysis.Analyzer{{
-		Name: "featureenvy",
-		Doc:  "find free functions that read only one type they could become a method of",
-		Run:  p.run,
+		Name:      "featureenvy",
+		Doc:       "find free functions that read only one type they could become a method of",
+		Run:       p.run,
+		FactTypes: []analysis.Fact{new(directImports)},
 	}}, nil
 }
 
@@ -52,6 +54,9 @@ func (p *plugin) GetLoadMode() string {
 }
 
 func (p *plugin) run(pass *analysis.Pass) (any, error) {
+	if isImportable(pass.Pkg) {
+		pass.ExportPackageFact(declaredImports(pass))
+	}
 	if supportsTests(pass) {
 		return nil, nil
 	}
@@ -71,6 +76,40 @@ func (p *plugin) run(pass *analysis.Pass) (any, error) {
 		}
 	}
 	return nil, nil
+}
+
+type directImports struct {
+	Paths []string
+}
+
+func (*directImports) AFact() {}
+
+func (d *directImports) String() string {
+	return strings.Join(d.Paths, " ")
+}
+
+func (d *directImports) includes(path string) bool {
+	return slices.Contains(d.Paths, path)
+}
+
+func isImportable(pkg *types.Package) bool {
+	return pkg.Name() != "main"
+}
+
+func declaredImports(pass *analysis.Pass) *directImports {
+	var paths []string
+	for _, file := range pass.Files {
+		if isTestFile(pass, file) {
+			continue
+		}
+		for _, spec := range file.Imports {
+			if path, err := strconv.Unquote(spec.Path.Value); err == nil {
+				paths = append(paths, path)
+			}
+		}
+	}
+	slices.Sort(paths)
+	return &directImports{Paths: slices.Compact(paths)}
 }
 
 func supportsTests(pass *analysis.Pass) bool {
@@ -329,6 +368,10 @@ func fitsOwnerPackage(pass *analysis.Pass, function *ast.FuncDecl, owner *types.
 	if owner.Path() == pass.Pkg.Path() {
 		return true
 	}
+	var ownerImports directImports
+	if !pass.ImportPackageFact(owner, &ownerImports) {
+		return false
+	}
 	self := pass.TypesInfo.Defs[function.Name]
 	fits := true
 	ast.Inspect(function, func(node ast.Node) bool {
@@ -337,7 +380,7 @@ func fitsOwnerPackage(pass *analysis.Pass, function *ast.FuncDecl, owner *types.
 			return fits
 		}
 		needed := neededPackage(pass, identifier, self)
-		if needed != nil && needed != owner && !imports(owner, needed) {
+		if needed != nil && needed != owner && !ownerImports.includes(needed.Path()) {
 			fits = false
 		}
 		return fits
@@ -387,8 +430,4 @@ func (r repository) contains(pkg *types.Package) bool {
 
 func within(path, root string) bool {
 	return path == root || strings.HasPrefix(path, root+"/")
-}
-
-func imports(pkg, dependency *types.Package) bool {
-	return slices.ContainsFunc(pkg.Imports(), func(imported *types.Package) bool { return imported.Path() == dependency.Path() })
 }

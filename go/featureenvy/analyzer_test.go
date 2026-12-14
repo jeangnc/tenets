@@ -6,6 +6,7 @@ import (
 	"go/parser"
 	"go/token"
 	"go/types"
+	"slices"
 	"testing"
 
 	"golang.org/x/tools/go/analysis"
@@ -162,6 +163,126 @@ func TestAnalyzer_SkipsPackagesWhoseSourceImportsTesting(t *testing.T) {
 	analysistest.Run(t, analysistest.TestData(), analyzers[0], "example.com/app/support", "example.com/app/tested")
 }
 
+func TestAnalyzer_DecidesOwnerFitFromTheOwnersFactAlone(t *testing.T) {
+	for name, tc := range map[string]struct {
+		facts map[string]*directImports
+		want  int
+	}{
+		"owner lists the needed package": {facts: map[string]*directImports{"fixture/model": {Paths: []string{"strings"}}}, want: 1},
+		"owner omits the needed package": {facts: map[string]*directImports{"fixture/model": {Paths: []string{"fmt"}}}, want: 0},
+		"owner has no fact":              {facts: nil, want: 0},
+	} {
+		if got := analyzeAgainstOwner(t, tc.facts); len(got) != tc.want {
+			t.Fatalf("%s: got %d diagnostics, want %d", name, len(got), tc.want)
+		}
+	}
+}
+
+func TestAnalyzer_ExportsTheDirectImportsOfNonTestFiles(t *testing.T) {
+	fileSet := token.NewFileSet()
+	var files []*ast.File
+	for name, source := range map[string]string{
+		"a.go":      "package fixture\nimport (\n\t\"strings\"\n\t\"fmt\"\n)\n",
+		"b.go":      "package fixture\nimport \"strings\"\n",
+		"a_test.go": "package fixture\nimport \"testing\"\n",
+	} {
+		file, err := parser.ParseFile(fileSet, name, source, parser.ImportsOnly)
+		if err != nil {
+			t.Fatal(err)
+		}
+		files = append(files, file)
+	}
+	var exported analysis.Fact
+	pass := &analysis.Pass{
+		Fset:              fileSet,
+		Files:             files,
+		Pkg:               types.NewPackage("fixture", "fixture"),
+		ExportPackageFact: func(fact analysis.Fact) { exported = fact },
+		ImportPackageFact: func(*types.Package, analysis.Fact) bool { return false },
+	}
+	plugin, err := New(fixtureSettings)
+	if err != nil {
+		t.Fatal(err)
+	}
+	analyzers, err := plugin.BuildAnalyzers()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := analyzers[0].Run(pass); err != nil {
+		t.Fatal(err)
+	}
+	got, ok := exported.(*directImports)
+	if !ok || !slices.Equal(got.Paths, []string{"fmt", "strings"}) {
+		t.Fatalf("exported fact: got %v, want fmt and strings", exported)
+	}
+}
+
+func analyzeAgainstOwner(t *testing.T, facts map[string]*directImports) []analysis.Diagnostic {
+	t.Helper()
+	owner := types.NewPackage("fixture/model", "model")
+	balance := types.NewField(token.NoPos, owner, "Balance", types.Typ[types.Int], false)
+	account := types.NewNamed(types.NewTypeName(token.NoPos, owner, "Account", nil), types.NewStruct([]*types.Var{balance}, nil), nil)
+	owner.Scope().Insert(account.Obj())
+	owner.MarkComplete()
+	importFrom := importer.Default()
+	config := types.Config{Importer: importerFunc(func(path string) (*types.Package, error) {
+		if path == owner.Path() {
+			return owner, nil
+		}
+		return importFrom.Import(path)
+	})}
+	fileSet := token.NewFileSet()
+	file, err := parser.ParseFile(fileSet, "sample.go", `package fixture
+import ("fixture/model"; "strings")
+func padOfAccount(a model.Account) string { return strings.Repeat("x", a.Balance) }
+`, parser.ParseComments)
+	if err != nil {
+		t.Fatal(err)
+	}
+	info := &types.Info{
+		Defs:       make(map[*ast.Ident]types.Object),
+		Uses:       make(map[*ast.Ident]types.Object),
+		Selections: make(map[*ast.SelectorExpr]*types.Selection),
+	}
+	pkg, err := config.Check("fixture", fileSet, []*ast.File{file}, info)
+	if err != nil {
+		t.Fatal(err)
+	}
+	plugin, err := New(fixtureSettings)
+	if err != nil {
+		t.Fatal(err)
+	}
+	analyzers, err := plugin.BuildAnalyzers()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var diagnostics []analysis.Diagnostic
+	pass := &analysis.Pass{
+		Analyzer:          analyzers[0],
+		Fset:              fileSet,
+		Files:             []*ast.File{file},
+		Pkg:               pkg,
+		TypesInfo:         info,
+		Report:            func(d analysis.Diagnostic) { diagnostics = append(diagnostics, d) },
+		ExportPackageFact: func(analysis.Fact) {},
+		ImportPackageFact: func(imported *types.Package, fact analysis.Fact) bool {
+			stored, ok := facts[imported.Path()]
+			if ok {
+				*fact.(*directImports) = *stored
+			}
+			return ok
+		},
+	}
+	if _, err := analyzers[0].Run(pass); err != nil {
+		t.Fatal(err)
+	}
+	return diagnostics
+}
+
+type importerFunc func(path string) (*types.Package, error)
+
+func (f importerFunc) Import(path string) (*types.Package, error) { return f(path) }
+
 func analyzeSource(t *testing.T, filename, source string) []analysis.Diagnostic {
 	t.Helper()
 	fileSet := token.NewFileSet()
@@ -195,6 +316,9 @@ func analyzeSource(t *testing.T, filename, source string) []analysis.Diagnostic 
 		Pkg:       pkg,
 		TypesInfo: info,
 		Report:    func(d analysis.Diagnostic) { diagnostics = append(diagnostics, d) },
+
+		ExportPackageFact: func(analysis.Fact) {},
+		ImportPackageFact: func(*types.Package, analysis.Fact) bool { return false },
 	}
 	if _, err := analyzers[0].Run(pass); err != nil {
 		t.Fatal(err)

@@ -1,4 +1,4 @@
-package tested
+package tested // want package:"example.com/app/model"
 
 import "example.com/app/model"
 

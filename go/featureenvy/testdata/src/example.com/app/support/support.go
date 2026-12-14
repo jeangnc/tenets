@@ -1,4 +1,4 @@
-package support
+package support // want package:"example.com/app/model testing"
 
 import (
 	"testing"
