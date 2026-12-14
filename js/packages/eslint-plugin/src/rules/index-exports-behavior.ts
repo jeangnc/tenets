@@ -3,6 +3,7 @@ import { AST_NODE_TYPES, type TSESLint, type TSESTree } from "@typescript-eslint
 import ts from "typescript";
 import { createRule } from "../create-rule.ts";
 import { typedServicesOf } from "../typed-services.ts";
+import { isPublishedBehavior, resolvedSymbol } from "./type-behavior.ts";
 
 type MessageId = "data" | "bareExportAll";
 
@@ -17,9 +18,6 @@ type Inspection = {
 };
 
 const indexFile = /^index\.[cm]?[jt]sx?$/;
-const memberDepth = 3;
-const namespaceLike =
-  ts.SymbolFlags.ObjectLiteral | ts.SymbolFlags.TypeLiteral | ts.SymbolFlags.Module;
 
 export const indexExportsBehavior = createRule<[], MessageId>({
   name: "index-exports-behavior",
@@ -95,46 +93,19 @@ function inspectSymbol(
 
   const type = checker.getTypeOfSymbol(value);
   if (isTypesOnlyModule(value, type)) return;
-  if (isBehavior(checker, type, memberDepth)) return;
+  if (isPublishedBehavior(checker, type)) return;
 
   context.report({ node, messageId: "data", data: { name } });
 }
 
 function valueOf(checker: ts.TypeChecker, symbol: ts.Symbol): ts.Symbol | undefined {
-  const target = symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
+  const target = resolvedSymbol(checker, symbol);
 
   return target.flags & ts.SymbolFlags.Value ? target : undefined;
 }
 
 function isTypesOnlyModule(symbol: ts.Symbol, type: ts.Type) {
   return Boolean(symbol.flags & ts.SymbolFlags.Module) && type.getProperties().length === 0;
-}
-
-function isBehavior(checker: ts.TypeChecker, type: ts.Type, depth: number): boolean {
-  if (isUntyped(type)) return true;
-  if (type.isUnion()) return type.types.every((member) => isBehavior(checker, member, depth));
-  if (isContext(type)) return false;
-  if (type.getCallSignatures().length > 0 || type.getConstructSignatures().length > 0) return true;
-  if (depth === 0 || !isNamespaceLike(type)) return false;
-
-  const members = type.getProperties();
-
-  return (
-    members.length > 0 &&
-    members.every((member) => isBehavior(checker, checker.getTypeOfSymbol(member), depth - 1))
-  );
-}
-
-function isUntyped(type: ts.Type) {
-  return Boolean(type.flags & ts.TypeFlags.Any);
-}
-
-function isContext(type: ts.Type) {
-  return type.getProperty("Provider") !== undefined && type.getProperty("Consumer") !== undefined;
-}
-
-function isNamespaceLike(type: ts.Type) {
-  return Boolean((type.getSymbol()?.flags ?? 0) & namespaceLike);
 }
 
 function declaredIdentifiers(

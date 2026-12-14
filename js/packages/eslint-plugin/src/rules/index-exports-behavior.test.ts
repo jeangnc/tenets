@@ -15,6 +15,23 @@ const typedRuleTester = new RuleTester({
 
 const data = (name: string) => [{ messageId: "data" as const, data: { name } }];
 
+const labelledHandleSpellings = (label: "readonly " | "") => ({
+  interface: `interface Shape { ${label}label: string; run(): void }\nexport const shape: Shape = null!;`,
+  alias: `type Shape = { ${label}label: string; run(): void };\nexport const shape: Shape = null!;`,
+  literal:
+    label === ""
+      ? 'export const shape = { label: "x", run() {} };'
+      : 'export const shape = { label: "x", run() {} } as const;',
+  intersection: `type Shape = { run(): void } & { ${label}label: string };\nexport const shape: Shape = null!;`,
+  class: `class Shape { ${label}label = "x"; run() {} }\nexport const shape = new Shape();`,
+});
+
+const sameVerdictInEverySpelling = (label: "readonly " | "") =>
+  Object.entries(labelledHandleSpellings(label)).map(([spelling, code]) => ({
+    name: `a ${label === "" ? "mutable" : "readonly"} label beside a function, written as ${spelling}`,
+    code,
+  }));
+
 typedRuleTester.run("index-exports-behavior", indexExportsBehavior, {
   valid: [
     { name: "a re-exported function", code: 'export { total } from "./total";' },
@@ -65,6 +82,48 @@ typedRuleTester.run("index-exports-behavior", indexExportsBehavior, {
       name: "data exported by a file that is not an index",
       code: "export const LIMIT = 10;",
       filename: inCart("example.ts"),
+    },
+    ...sameVerdictInEverySpelling("readonly "),
+    {
+      name: "a destination with a phantom under a symbol its module does not export",
+      code: [
+        "declare const destinationTypes: unique symbol;",
+        "interface Destination {",
+        "  readonly id: string;",
+        "  receive(): void;",
+        "  parse(): void;",
+        "  [destinationTypes]?: readonly [string, number];",
+        "}",
+        "export const destination: Destination = null!;",
+      ].join("\n"),
+    },
+    {
+      name: "a destination read from a declaration file",
+      code: 'export { destination } from "./destination";',
+    },
+    {
+      name: "a url definition",
+      code: "interface UrlDefinition { readonly destination: string; bind(parse: () => void): void }\nexport const entryUrl: UrlDefinition = null!;",
+    },
+    {
+      name: "a class instance holding private members beside public methods",
+      code: "class Cart { private items = new Map<string, number>(); #secret = [1]; protected extra = ['x']; add() {} }\nexport const cart = new Cart();",
+    },
+    {
+      name: "a class with a static iterator",
+      code: "export class Bag { static [Symbol.iterator]() { return [][Symbol.iterator](); } }",
+    },
+    {
+      name: "a namespace of namespaces",
+      code: "export const nested: { a: { run(): void }; b: { c: { run(): void } } } = null!;",
+    },
+    {
+      name: "a handle whose label is readonly through Readonly",
+      code: "export const handle: Readonly<{ label: string; run(): void }> = null!;",
+    },
+    {
+      name: "a handle with an optional function beside a required one",
+      code: "export const handle: { readonly label: string; run(): void; stop?: () => void } = null!;",
     },
   ].map((test) => ({ filename: index, ...test })),
   invalid: [
@@ -135,6 +194,74 @@ typedRuleTester.run("index-exports-behavior", indexExportsBehavior, {
       code: 'export * from "./total";',
       errors: [{ messageId: "bareExportAll" as const }],
     },
+    ...sameVerdictInEverySpelling("").map((test) => ({ ...test, errors: data("shape") })),
+    ...(
+      [
+        ["a number", "export const count: number = null!;", "count"],
+        ["a boolean", "export const enabled: boolean = null!;", "enabled"],
+        ["a bigint", "export const big: bigint = null!;", "big"],
+        ["a branded string", 'export const id: string & { readonly brand: "id" } = null!;', "id"],
+        ["an array", "export const names: string[] = null!;", "names"],
+        ["a tuple", "export const pair: [string, number] = null!;", "pair"],
+        ["a map", "export const byId: Map<string, number> = null!;", "byId"],
+        ["a set", "export const ids: Set<string> = null!;", "ids"],
+        ["a record", "export const totals: Record<string, number> = null!;", "totals"],
+        [
+          "a status map pairing a label with a component",
+          "export const statuses: { pending: { label: string; Icon: () => null } } = null!;",
+          "statuses",
+        ],
+        [
+          "a class instance exposing a table",
+          "class Labels { labels = { open: 'Open' }; format() {} }\nexport const labels = new Labels();",
+          "labels",
+        ],
+        [
+          "a class instance exposing an array beside a method",
+          "class Cart { items = ['a']; format() {} }\nexport const cart = new Cart();",
+          "cart",
+        ],
+        [
+          "a string beside an optional function",
+          "export const status: { pending: string; format?: () => string } = null!;",
+          "status",
+        ],
+        [
+          "an interface whose only function is optional",
+          "interface Formatter { format?: () => string }\nexport const formatter: Formatter = null!;",
+          "formatter",
+        ],
+        [
+          "a payload under an exported symbol",
+          'import { exportedKey } from "./symbols";\nexport const payload: { [exportedKey]: string[]; format(): void } = null!;',
+          "payload",
+        ],
+        [
+          "a payload under a well-known symbol",
+          "export const payload: { [Symbol.unscopables]: string[]; format(): void } = null!;",
+          "payload",
+        ],
+        [
+          "scalars beside a nested namespace",
+          'export const status = { pending: "Pending", helpers: { format() {} } };',
+          "status",
+        ],
+        [
+          "a handle nested in a namespace",
+          "export const group: { helpers: { readonly label: string; run(): void } } = null!;",
+          "group",
+        ],
+        [
+          "an object of functions with an index signature",
+          "export const registry: { run(): void; [name: string]: () => void } = null!;",
+          "registry",
+        ],
+      ] satisfies [name: string, code: string, exported: string][]
+    ).map(([name, code, exported]) => ({
+      name,
+      code,
+      errors: data(exported),
+    })),
   ].map((test) => ({ filename: index, ...test })),
 });
 
