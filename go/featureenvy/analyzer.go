@@ -52,9 +52,11 @@ func (p *plugin) GetLoadMode() string {
 }
 
 func (p *plugin) run(pass *analysis.Pass) (any, error) {
+	if supportsTests(pass) {
+		return nil, nil
+	}
 	for _, file := range pass.Files {
-		path := pass.Fset.Position(file.Pos()).Filename
-		if strings.HasSuffix(path, "_test.go") || ast.IsGenerated(file) {
+		if isTestFile(pass, file) || ast.IsGenerated(file) {
 			continue
 		}
 		for _, declaration := range file.Decls {
@@ -69,6 +71,18 @@ func (p *plugin) run(pass *analysis.Pass) (any, error) {
 		}
 	}
 	return nil, nil
+}
+
+func supportsTests(pass *analysis.Pass) bool {
+	return slices.ContainsFunc(pass.Files, func(file *ast.File) bool {
+		return !isTestFile(pass, file) && slices.ContainsFunc(file.Imports, func(spec *ast.ImportSpec) bool {
+			return spec.Path.Value == `"testing"`
+		})
+	})
+}
+
+func isTestFile(pass *analysis.Pass, file *ast.File) bool {
+	return strings.HasSuffix(pass.Fset.Position(file.Pos()).Filename, "_test.go")
 }
 
 func packageName(current *types.Package) types.Qualifier {

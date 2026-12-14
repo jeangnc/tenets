@@ -150,6 +150,18 @@ func TestAnalyzer_ReportsOnlyFunctionsWhoseArgumentCouldOwnTheRead(t *testing.T)
 	analysistest.Run(t, analysistest.TestData(), analyzers[0], "example.com/app/app")
 }
 
+func TestAnalyzer_SkipsPackagesWhoseSourceImportsTesting(t *testing.T) {
+	plugin, err := New(map[string]any{"module": "example.com/app"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	analyzers, err := plugin.BuildAnalyzers()
+	if err != nil {
+		t.Fatal(err)
+	}
+	analysistest.Run(t, analysistest.TestData(), analyzers[0], "example.com/app/support", "example.com/app/tested")
+}
+
 func analyzeSource(t *testing.T, filename, source string) []analysis.Diagnostic {
 	t.Helper()
 	fileSet := token.NewFileSet()
