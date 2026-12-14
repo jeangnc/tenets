@@ -61,6 +61,18 @@ typedRuleTester.run("feature-envy", featureEnvy, {
         code: `${postingImport}\nimport type { Allocation } from "./allocation";\nconst allocate = (posting: Posting): Allocation => ({ amount: posting.amount });`,
       },
       {
+        name: "a constructor of an own type or null",
+        code: `${postingImport}\nimport type { Allocation } from "./allocation";\nconst allocate = (posting: Posting): Allocation | null => (posting.amount > 0 ? { amount: posting.amount } : null);`,
+      },
+      {
+        name: "a constructor of an own union or null",
+        code: `${postingImport}\nimport type { Phase } from "./phase";\nconst phaseOf = (posting: Posting): Phase | null => (posting.amount > 0 ? "open" : null);`,
+      },
+      {
+        name: "an asynchronous constructor of an own union or null",
+        code: `${postingImport}\nimport type { Phase } from "./phase";\nconst phaseOf = async (posting: Posting): Promise<Phase | null> => (posting.amount > 0 ? "open" : null);`,
+      },
+      {
         name: "a function that needs a module the owner feature does not import",
         code: `${postingImport}\nimport { rate } from "../reimbursements/rate";\nconst share = (posting: Posting) => posting.amount * rate;`,
       },
@@ -103,6 +115,11 @@ typedRuleTester.run("feature-envy", featureEnvy, {
       {
         name: "a function that reads a union alias owned by another feature",
         code: 'import type { Entry } from "../ledger/entry";\nconst total = (entry: Entry | null) => entry?.amount;',
+        errors: envy(),
+      },
+      {
+        name: "a function that returns a union of the owner feature or null",
+        code: `${postingImport}\nimport type { Entry } from "../ledger/entry";\nconst entryOf = (posting: Posting): Entry | null => (posting.amount > 0 ? { kind: "expense", amount: posting.amount } : null);`,
         errors: envy(),
       },
       {

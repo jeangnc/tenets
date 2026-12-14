@@ -18,7 +18,7 @@ A parameter's type is owned by the feature directory that declares it. Never rep
 - parameters that are only written, never read;
 - primitives, arrays, tuples, functions, type parameters, and inline object types;
 - parameter objects (`*Input`, `*Params`, `*Props`, `*Options`) and ports (interfaces made only of methods);
-- functions that return a type their own feature owns (constructors);
+- functions that return a type their own feature owns (constructors), including one named anywhere in the return annotation, such as `Own | null` or `Promise<Own[]>`;
 - functions that need a module the owner feature does not already import;
 - tests, specs, testkits, generated sources, `.d.ts`, and `node_modules`.
 

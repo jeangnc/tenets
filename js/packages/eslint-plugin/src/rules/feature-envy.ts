@@ -176,7 +176,7 @@ function enviedOwner(
 
   const owner = soleReadOwner(analysis, fn);
   if (!owner || owner.feature.directory === home) return null;
-  if (constructs(analysis, returned, owner)) return null;
+  if (constructs(analysis, signature, owner)) return null;
 
   return fitsOwnerFeature(analysis, declaration, fn, owner) ? owner : null;
 }
@@ -301,11 +301,10 @@ function isPort(checker: ts.TypeChecker, declaration: ts.Declaration, type: ts.T
   return members.length > 0 && members.every(isMethod);
 }
 
-function constructs(analysis: Analysis, returned: ts.Type, owner: Owner) {
+function constructs(analysis: Analysis, signature: ts.Signature, owner: Owner) {
   const { checker, locateFeature, home } = analysis;
-  const awaited = checker.getAwaitedType(returned) ?? returned;
 
-  return declaredSymbolsOf(checker, awaited).some((symbol) => {
+  return returnedSymbolsOf(checker, signature).some((symbol) => {
     const declaredIn = portablePath(symbol.declarations?.[0]?.getSourceFile().fileName ?? "");
 
     return (
@@ -314,6 +313,15 @@ function constructs(analysis: Analysis, returned: ts.Type, owner: Owner) {
       homeOf(locateFeature, declaredIn) === home
     );
   });
+}
+
+function returnedSymbolsOf(checker: ts.TypeChecker, signature: ts.Signature): ts.Symbol[] {
+  const returned = checker.getReturnTypeOfSignature(signature);
+
+  return [
+    ...declaredSymbolsOf(checker, checker.getAwaitedType(returned) ?? returned),
+    ...referencedSymbolsOf(checker, signature.declaration?.type),
+  ];
 }
 
 function declaredSymbolsOf(checker: ts.TypeChecker, type: ts.Type): ts.Symbol[] {
@@ -326,6 +334,32 @@ function declaredSymbolsOf(checker: ts.TypeChecker, type: ts.Type): ts.Symbol[] 
   const symbol = type.getSymbol();
 
   return symbol && !symbol.getName().startsWith("__") ? [symbol] : [];
+}
+
+function referencedSymbolsOf(checker: ts.TypeChecker, annotation: ts.Node | undefined) {
+  if (!annotation) return [];
+
+  return typeReferencesIn(annotation)
+    .map(({ typeName }) => checker.getSymbolAtLocation(typeName))
+    .filter((symbol) => symbol !== undefined)
+    .map((symbol) =>
+      symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol,
+    );
+}
+
+function typeReferencesIn(node: ts.Node): ts.TypeReferenceNode[] {
+  const nested = childrenOf(node).flatMap(typeReferencesIn);
+
+  return ts.isTypeReferenceNode(node) ? [node, ...nested] : nested;
+}
+
+function childrenOf(node: ts.Node) {
+  const children: ts.Node[] = [];
+  ts.forEachChild(node, (child) => {
+    children.push(child);
+  });
+
+  return children;
 }
 
 function fitsOwnerFeature(
