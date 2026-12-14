@@ -22,6 +22,7 @@ type Siblings = { files: string[]; directories: Set<string> };
 
 type Advice =
   | { messageId: "fileStutter"; target: string }
+  | { messageId: "fileEchoesFolder"; target: string }
   | { messageId: "namesNamespace"; directory: string }
   | { messageId: "namesNamespaceInGroupingFolder"; directory: string; target: string };
 
@@ -60,6 +61,7 @@ export const fileStutter = createRule<Options, Advice["messageId"]>({
     ],
     messages: {
       fileStutter: `${clusterText}. Move this file to '{{target}}'.`,
+      fileEchoesFolder: `${clusterText}, which this folder already names. Rename this file to '{{target}}'.`,
       namesNamespace: `${clusterText}, which this file is named after. Move the others under '{{directory}}'.`,
       namesNamespaceInGroupingFolder: `${clusterText}, which this file is named after. Move this file to '{{target}}' and the others under '{{directory}}'.`,
     },
@@ -102,7 +104,9 @@ export const fileStutter = createRule<Options, Advice["messageId"]>({
     return {
       Program(node) {
         for (const cluster of clusters) {
-          const { messageId, ...destination } = adviceFor(basename, cluster, role);
+          const advice = adviceFor(basename, cluster, role);
+          if (advice === null) continue;
+          const { messageId, ...destination } = advice;
           const { direction, token, members } = cluster;
           context.report({
             node,
@@ -223,13 +227,20 @@ function tokenBoundaries(name: string) {
   return boundaries;
 }
 
-function adviceFor(basename: string, { direction, token, members }: Cluster, role: string): Advice {
+function adviceFor(
+  basename: string,
+  { direction, token, members }: Cluster,
+  role: string,
+): Advice | null {
+  const leaf = leafOf(basename, direction, token);
+  if (isNamedBy(role, token))
+    return leaf === null ? null : { messageId: "fileEchoesFolder", target: leaf };
+
   const isInGroupingFolder = groupingFolders.has(role);
   const hoist = isInGroupingFolder ? "../" : "";
   const owned = members.some((member) => isOwner(member, token));
   const concept = owned ? token : lowerFirst(token);
   const directory = role === "hooks" ? `${hoist}${concept}/hooks/` : `${hoist}${concept}/`;
-  const leaf = leafOf(basename, direction, token);
 
   if (leaf !== null) return { messageId: "fileStutter", target: `${directory}${leaf}` };
   if (!isInGroupingFolder) return { messageId: "namesNamespace", directory };
@@ -237,6 +248,12 @@ function adviceFor(basename: string, { direction, token, members }: Cluster, rol
   const target = role === "hooks" ? `${directory}${basename}` : `${hoist}${basename}`;
 
   return { messageId: "namesNamespaceInGroupingFolder", directory, target };
+}
+
+function isNamedBy(folder: string, token: string) {
+  const singular = (text: string) => text.toLowerCase().replace(/s$/, "");
+
+  return singular(folder) === singular(token);
 }
 
 function isOwner(member: string, token: string) {

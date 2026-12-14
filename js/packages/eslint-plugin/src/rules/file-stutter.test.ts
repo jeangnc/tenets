@@ -45,6 +45,7 @@ typedRuleTesterIn(fixtureRoot).run("file-stutter", fileStutter, {
     onDisk("verb-prefix/deleteEntry.ts"),
     onDisk("verb-prefix/deletePayee.ts"),
     onDisk("prefix-mixed/recurrenceOf.ts"),
+    onDisk("lists/List.tsx"),
   ],
   invalid: [
     {
@@ -475,6 +476,34 @@ typedRuleTesterIn(fixtureRoot).run("file-stutter", fileStutter, {
             token: "Account",
             members: "useAccountList.ts, useAccountSummary.ts",
             target: "account/useSummary.ts",
+          },
+        },
+      ],
+    },
+    {
+      ...onDisk("lists/ListRow.tsx"),
+      errors: [
+        {
+          messageId: "fileEchoesFolder",
+          data: {
+            direction: "prefix",
+            token: "List",
+            members: "List.tsx, ListHeader.tsx, ListRow.tsx",
+            target: "Row.tsx",
+          },
+        },
+      ],
+    },
+    {
+      ...onDisk("list/ListRow.tsx"),
+      errors: [
+        {
+          messageId: "fileEchoesFolder",
+          data: {
+            direction: "prefix",
+            token: "List",
+            members: "ListHeader.tsx, ListRow.tsx",
+            target: "Row.tsx",
           },
         },
       ],

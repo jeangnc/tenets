@@ -24,6 +24,8 @@ feature/
   hooks/useFooBaz.ts        ✗ → feature/foo/hooks/useBaz.ts
 ```
 
+When the token is the containing folder's name, ignoring case and a plural `s`, the folder already is the concept. The report targets the same folder with the leaf name (`lists/ListRow.tsx` → `lists/Row.tsx`), and a member named after the token itself (`lists/List.tsx`) is not reported.
+
 A file named for what it exports leaves its cluster, judged per cluster through the TypeScript program (a sibling on disk but outside the program counts as not named for an export):
 
 - *Suffix:* a file that exports a binding named exactly its stem leaves before the size threshold is applied. The last word of `DateCell`, `SaveButton`, `useSuspenseQuery` or `createEntry` says what the thing is, and it must stay in the name used at the call site. `SaveButton.tsx`, `DeleteButton.tsx` and `IconButton.tsx` stay flat.
