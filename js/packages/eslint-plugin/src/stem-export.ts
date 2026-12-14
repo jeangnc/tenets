@@ -6,6 +6,7 @@ export type StemExport =
   | { kind: "component" }
   | { kind: "hook" }
   | { kind: "function"; returnedTypeName: string | null }
+  | { kind: "type" }
   | { kind: "value" };
 
 const hookName = /^use[A-Z]/;
@@ -30,7 +31,7 @@ function classify(checker: ts.TypeChecker, exported: ts.Symbol, location: ts.Nod
   if (hookName.test(exported.name)) return { kind: "hook" };
   const target =
     exported.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(exported) : exported;
-  if (!(target.flags & ts.SymbolFlags.Value)) return { kind: "value" };
+  if (!(target.flags & ts.SymbolFlags.Value)) return { kind: "type" };
   const [signature] = checker.getTypeOfSymbolAtLocation(target, location).getCallSignatures();
   if (!signature) return { kind: "value" };
   const returned = checker.getReturnTypeOfSignature(signature);
