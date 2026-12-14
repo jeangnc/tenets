@@ -68,8 +68,9 @@ func (p *plugin) GetLoadMode() string {
 
 func (p *plugin) run(pass *analysis.Pass) (any, error) {
 	imported := importedContracts(pass.Pkg)
+	sealed := sealedVariants(pass)
 	for _, siblings := range declared.Siblings(pass) {
-		for _, cluster := range p.clusters(chosen(merged(siblings), imported)) {
+		for _, cluster := range p.clusters(chosen(merged(siblings), imported, sealed)) {
 			report(pass, cluster)
 		}
 	}

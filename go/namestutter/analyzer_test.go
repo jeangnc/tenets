@@ -70,6 +70,14 @@ func TestAnalyzer_Run_ReportsFunctionsNotNamedForTheirResult(t *testing.T) {
 	analysistest.Run(t, analysistest.TestData(), analyzer(t, nil), "resultreported")
 }
 
+func TestAnalyzer_Run_SkipsVariantsOfASealedSum(t *testing.T) {
+	analysistest.Run(t, analysistest.TestData(), analyzer(t, nil), "sealed")
+}
+
+func TestAnalyzer_Run_ReportsVariantsOfAnInterfaceThatIsNotAMarker(t *testing.T) {
+	analysistest.Run(t, analysistest.TestData(), analyzer(t, nil), "unsealed", "emptymarker")
+}
+
 func TestAnalyzer_Run_SkipsIgnoredClusters(t *testing.T) {
 	settings := map[string]any{"ignore": []any{"Lock", "byMonth"}}
 	analysistest.Run(t, analysistest.TestData(), analyzer(t, settings), "ignored")
