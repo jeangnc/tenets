@@ -30,7 +30,7 @@ describe("eslint-plugin-tenets", () => {
   );
 
   it("reports repeated dot-access through the recommended preset", () => {
-    const code = "import * as format from './format';\nformat.money(1);\nformat.date(2);\n";
+    const code = "function Entries() {\n  const query = useEntries();\n  return query.data ?? query.error;\n}\n";
     const { "tenets/feature-envy": _typed, ...untypedRules } = tenets.configs.recommended.rules ?? {};
     expect(lint(code, { ...tenets.configs.recommended, rules: untypedRules }).map(({ ruleId }) => ruleId)).toEqual([
       "tenets/destructure-dot-access",
