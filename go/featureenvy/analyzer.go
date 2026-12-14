@@ -54,7 +54,7 @@ func (p *plugin) GetLoadMode() string {
 }
 
 func (p *plugin) run(pass *analysis.Pass) (any, error) {
-	if isImportable(pass.Pkg) {
+	if canBeOwner(pass) {
 		pass.ExportPackageFact(declaredImports(pass))
 	}
 	if supportsTests(pass) {
@@ -92,8 +92,9 @@ func (d *directImports) includes(path string) bool {
 	return slices.Contains(d.Paths, path)
 }
 
-func isImportable(pkg *types.Package) bool {
-	return pkg.Name() != "main"
+func canBeOwner(pass *analysis.Pass) bool {
+	// golangci-lint v2.7.0 reads pass.Files[0] when exporting a fact (pkg/goanalysis/runner_checker.go:424).
+	return pass.Pkg.Name() != "main" && len(pass.Files) > 0
 }
 
 func declaredImports(pass *analysis.Pass) *directImports {

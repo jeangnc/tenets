@@ -217,6 +217,29 @@ func TestAnalyzer_ExportsTheDirectImportsOfNonTestFiles(t *testing.T) {
 	}
 }
 
+func TestAnalyzer_ExportsNoFactForAPackageWithoutFiles(t *testing.T) {
+	plugin, err := New(fixtureSettings)
+	if err != nil {
+		t.Fatal(err)
+	}
+	analyzers, err := plugin.BuildAnalyzers()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var exported analysis.Fact
+	pass := &analysis.Pass{
+		Fset:              token.NewFileSet(),
+		Pkg:               types.NewPackage("fixture", "fixture"),
+		ExportPackageFact: func(fact analysis.Fact) { exported = fact },
+	}
+	if _, err := analyzers[0].Run(pass); err != nil {
+		t.Fatal(err)
+	}
+	if exported != nil {
+		t.Fatalf("exported fact: got %v, want none", exported)
+	}
+}
+
 func analyzeAgainstOwner(t *testing.T, facts map[string]*directImports) []analysis.Diagnostic {
 	t.Helper()
 	owner := types.NewPackage("fixture/model", "model")
