@@ -27,11 +27,20 @@ type Name struct {
 }
 
 func (n Name) Returned() *types.Named {
+	return element(n.firstResult())
+}
+
+func (n Name) Constructed() *types.Named {
+	named, _ := types.Unalias(dereferenced(n.firstResult())).(*types.Named)
+	return named
+}
+
+func (n Name) firstResult() types.Type {
 	function, ok := n.Object.(*types.Func)
 	if !ok || function.Signature().Results().Len() == 0 {
 		return nil
 	}
-	return element(function.Signature().Results().At(0).Type())
+	return function.Signature().Results().At(0).Type()
 }
 
 func (n Name) Receiver() types.Type {
@@ -40,6 +49,19 @@ func (n Name) Receiver() types.Type {
 		return nil
 	}
 	return pointerTo(function.Signature().Recv().Type())
+}
+
+func (n Name) Takes(object types.Object) bool {
+	function, ok := n.Object.(*types.Func)
+	if !ok {
+		return false
+	}
+	for parameter := range function.Signature().Params().Variables() {
+		if taken := element(parameter.Type()); taken != nil && taken.Obj() == object {
+			return true
+		}
+	}
+	return false
 }
 
 func Siblings(pass *analysis.Pass) [][]Name {
@@ -137,6 +159,13 @@ func isEnumerated(pass *analysis.Pass, kind Kind, object types.Object) bool {
 		return false
 	}
 	return kind == Const || named.Obj().Pkg() == pass.Pkg
+}
+
+func dereferenced(t types.Type) types.Type {
+	if pointer, ok := types.Unalias(t).(*types.Pointer); ok {
+		return pointer.Elem()
+	}
+	return t
 }
 
 func pointerTo(t types.Type) types.Type {

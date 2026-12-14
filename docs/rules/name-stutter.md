@@ -20,6 +20,8 @@ Words split at camelCase and `_` boundaries. An acronym run is one word, so `wri
 
 A prefix cluster is a namespace only when it names a thing. It is reported when at least one member is a type, constant, or variable, or a function whose first result is a named type led by the cluster word. The result is unwrapped through pointers, slices, maps, and iterators (`iter.Seq`, `iter.Seq2`, through the last type argument), may come from any package, and matches the word with or without a plural `s`. Go functions are verb-first, so `lockAccount`, `requireSession`, and `sameDay` never report on their verb. A family of `scheduleRows() []Schedule` and its siblings does.
 
+Members count as things, not names. A constructor, a function whose first result is a type declared in the package (or a pointer to it) and whose name contains that type's words, counts as that type. A parameter type counts as the function that takes it when the type's name extends the function's name, so `applyPivotUpdate` with `applyPivotUpdateParams` is one member.
+
 A suffix is judged on the full name, so `newFooBar` carries the suffix `fooBar`.
 
 These never cluster:

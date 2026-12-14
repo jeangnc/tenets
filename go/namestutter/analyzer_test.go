@@ -58,6 +58,10 @@ func TestAnalyzer_Run_SkipsMethodsAnImportedInterfaceMandates(t *testing.T) {
 	analysistest.Run(t, analysistest.TestData(), analyzer(t, nil), "mandated")
 }
 
+func TestAnalyzer_Run_CountsConstructorsAndParameterTypesWithWhatTheyServe(t *testing.T) {
+	analysistest.Run(t, analysistest.TestData(), analyzer(t, nil), "merged", "unmerged")
+}
+
 func TestAnalyzer_Run_SkipsIgnoredClusters(t *testing.T) {
 	settings := map[string]any{"ignore": []any{"Lock", "byMonth"}}
 	analysistest.Run(t, analysistest.TestData(), analyzer(t, settings), "ignored")
